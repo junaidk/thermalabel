@@ -3,7 +3,7 @@
 <title>state.js tests</title>
 <pre id="out"></pre>
 <script type="module">
-import { newDoc, addText, addBox, removeElement, bringForward, setLengthMM, find } from './state.js';
+import { newDoc, addText, addBox, removeElement, bringForward, setLengthMM, find, parseList, addPlaceholder, resolveDoc, planLabels } from './state.js';
 
 const out = document.getElementById('out');
 let fails = 0;
@@ -36,6 +36,30 @@ check('box spans label', b.w === doc.lengthDots && b.h === doc.widthDots);
 
 setLengthMM(doc, 40);
 check('40mm -> 320 dots', doc.lengthDots === 320);
+
+check('parseList commas', JSON.stringify(parseList('a, b ,c')) === JSON.stringify(['a', 'b', 'c']));
+check('parseList newlines+empties', JSON.stringify(parseList('a\n\n b \nc,')) === JSON.stringify(['a', 'b', 'c']));
+
+const pdoc = newDoc();
+const ph = addPlaceholder(pdoc, ['Alice', 'Bob']);
+check('placeholder type', ph.type === 'placeholder');
+check('placeholder values', ph.values.length === 2);
+check('placeholder style defaults', ph.bold === false && ph.italic === false && ph.underline === false);
+
+const res0 = resolveDoc(pdoc, 0);
+check('resolve row0 -> text', res0.elements[0].type === 'text' && res0.elements[0].text === 'Alice');
+check('resolve keeps id', res0.elements[0].id === ph.id);
+check('resolve does not mutate original', pdoc.elements[0].type === 'placeholder');
+check('resolve row1', resolveDoc(pdoc, 1).elements[0].text === 'Bob');
+
+check('planLabels zip ignores copies', planLabels(pdoc, 5).length === 2);
+const ragged = newDoc(); addPlaceholder(ragged, ['a', 'b']); addPlaceholder(ragged, ['1', '2', '3']);
+check('planLabels ragged uses min', planLabels(ragged, 1).length === 2);
+const plain = newDoc(); addText(plain, 'x');
+check('planLabels copies when no placeholder', planLabels(plain, 3).length === 3);
+check('planLabels copies floors at 1', planLabels(plain, 0).length === 1);
+const labels = planLabels(pdoc, 1);
+check('planLabels rows distinct', labels[0].elements[0].text === 'Alice' && labels[1].elements[0].text === 'Bob');
 
 out.textContent += fails === 0 ? '\nALL PASS\n' : `\n${fails} FAILED\n`;
 </script>

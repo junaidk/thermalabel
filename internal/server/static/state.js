@@ -54,3 +54,37 @@ export function sendBack(doc, id) {
 export function setLengthMM(doc, mm) {
   doc.lengthDots = Math.max(8, Math.round(mm * 8)); // 8 dots = 1 mm
 }
+
+export function parseList(str) {
+  return String(str).split(/[\n,]/).map((s) => s.trim()).filter((s) => s.length > 0);
+}
+
+export function addPlaceholder(doc, values = ['One', 'Two', 'Three']) {
+  const e = { id: ++doc.seq, type: 'placeholder', x: 8, y: 8, w: 140, h: 40, rot: 0, fontPx: 28, align: 'left', bold: false, italic: false, underline: false, values: values.slice() };
+  doc.elements.push(e);
+  return e;
+}
+
+// resolveDoc returns a shallow clone of doc in which each placeholder element is
+// replaced by a plain text element showing values[row]. ids and geometry are
+// preserved so selection, layers, and hit-testing still map by id.
+export function resolveDoc(doc, row = 0) {
+  return {
+    ...doc,
+    elements: doc.elements.map((e) =>
+      e.type === 'placeholder' ? { ...e, type: 'text', text: e.values[row] ?? '' } : e),
+  };
+}
+
+// planLabels returns the ordered list of documents to print. With any non-empty
+// placeholder, it prints one resolved doc per row (zip by index, shortest list
+// wins) and ignores copies; otherwise it returns `copies` repeats of the doc.
+export function planLabels(doc, copies = 1) {
+  const phs = doc.elements.filter((e) => e.type === 'placeholder' && e.values.length > 0);
+  if (phs.length) {
+    const run = Math.min(...phs.map((p) => p.values.length));
+    return Array.from({ length: run }, (_, i) => resolveDoc(doc, i));
+  }
+  const n = Math.max(1, Math.round(copies) || 1);
+  return Array.from({ length: n }, () => doc);
+}
