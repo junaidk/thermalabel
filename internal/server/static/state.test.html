@@ -3,7 +3,7 @@
 <title>state.js tests</title>
 <pre id="out"></pre>
 <script type="module">
-import { newDoc, addText, addBox, removeElement, bringForward, setLengthMM, find, parseList, addPlaceholder, resolveDoc, planLabels } from './state.js';
+import { newDoc, addText, addBox, removeElement, bringForward, setLengthMM, find, parseList, addPlaceholder, resolveDoc, planLabels, fitImage } from './state.js';
 
 const out = document.getElementById('out');
 let fails = 0;
@@ -60,6 +60,19 @@ check('planLabels copies when no placeholder', planLabels(plain, 3).length === 3
 check('planLabels copies floors at 1', planLabels(plain, 0).length === 1);
 const labels = planLabels(pdoc, 1);
 check('planLabels rows distinct', labels[0].elements[0].text === 'Alice' && labels[1].elements[0].text === 'Bob');
+
+const fdoc = newDoc(); // 278 wide x 96 tall
+const wide = { id: 1, type: 'image', x: 0, y: 0, w: 10, h: 10, rot: 0, _img: { width: 400, height: 100 } };
+fdoc.elements.push(wide); fitImage(fdoc, wide);
+check('fit width<=length', wide.w <= 278);
+check('fit height<=96', wide.h <= 96);
+check('fit preserves 4:1 aspect', Math.abs((wide.w / wide.h) - 4) < 0.15);
+check('fit centers x', wide.x === Math.round((278 - wide.w) / 2));
+
+const tall = { id: 2, type: 'image', x: 0, y: 0, w: 10, h: 10, rot: 0, _img: { width: 50, height: 500 } };
+fdoc.elements.push(tall); fitImage(fdoc, tall);
+check('tall clamps to height 96', tall.h === 96);
+check('tall width<=length', tall.w <= 278);
 
 out.textContent += fails === 0 ? '\nALL PASS\n' : `\n${fails} FAILED\n`;
 </script>

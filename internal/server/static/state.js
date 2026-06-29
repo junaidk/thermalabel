@@ -16,11 +16,25 @@ export function addText(doc, text = 'Text') {
 }
 
 export function addImage(doc, src, img) {
-  const w = img ? Math.min(img.width, doc.lengthDots) : 80;
-  const h = img ? Math.round(w * (img.height / img.width)) : 80;
-  const e = { id: ++doc.seq, type: 'image', x: 8, y: 8, w, h, rot: 0, src, _img: img };
+  const e = { id: ++doc.seq, type: 'image', x: 8, y: 8, w: 80, h: 80, rot: 0, src, _img: img };
+  if (img) fitImage(doc, e);
   doc.elements.push(e);
   return e;
+}
+
+// fitImage scales e to fit both label dimensions (lengthDots wide x widthDots
+// tall) preserving the image aspect ratio, then centers it.
+export function fitImage(doc, e) {
+  const iw = e._img ? e._img.width : e.w;
+  const ih = e._img ? e._img.height : e.h;
+  const aspect = iw / ih;
+  let w = doc.lengthDots;
+  let h = Math.round(w / aspect);
+  if (h > doc.widthDots) { h = doc.widthDots; w = Math.round(h * aspect); }
+  e.w = w;
+  e.h = h;
+  e.x = Math.round((doc.lengthDots - w) / 2);
+  e.y = Math.round((doc.widthDots - h) / 2);
 }
 
 export function addBox(doc) {
