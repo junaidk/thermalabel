@@ -215,6 +215,7 @@ $('disconnect').onclick = async () => {
 };
 
 $('print').onclick = async () => {
+  if (!app.doc.elements.length) { toast('nothing to print'); return; }
   const labels = state.planLabels(app.doc, copiesValue());
   // Server-side int fields are rounded so fractional input can't 400 the print
   // (feedMM/gapMM map to float64 and stay fractional).
@@ -224,8 +225,9 @@ $('print').onclick = async () => {
     gapMM: +$('gapMM').value, headerWaitMs: Math.round(+$('headerWaitMs').value), printWaitMs: Math.round(+$('printWaitMs').value),
   };
   $('print').disabled = true;
+  let i = 0;
   try {
-    for (let i = 0; i < labels.length; i++) {
+    for (; i < labels.length; i++) {
       $('statusText').textContent = `printing ${i + 1}/${labels.length}…`;
       const r = rasterize(labels[i]);
       await api.print({ width: r.width, height: r.height, pixels: r.pixelsBase64, ...params });
@@ -233,7 +235,7 @@ $('print').onclick = async () => {
     toast(`printed ${labels.length} label${labels.length > 1 ? 's' : ''} ✓`);
     $('statusText').textContent = 'connected (done)';
   } catch (err) {
-    toast('print failed: ' + err.message);
+    toast(`print failed at ${i + 1}/${labels.length}: ${err.message}`);
     $('statusText').textContent = 'connected';
   }
   $('print').disabled = !app.connected;
