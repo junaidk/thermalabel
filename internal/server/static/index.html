@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header>WP9523A Label Designer</header>
+<header><span class="brand">WP9523A</span> Label Designer</header>
 <div id="app">
   <div id="stage"><canvas id="editor"></canvas></div>
   <div id="side">
@@ -15,6 +15,7 @@
       <h2>Add</h2>
       <div class="row">
         <button id="addText">Text</button>
+        <button id="addPlaceholder">Placeholder</button>
         <button id="addImage">Image</button>
         <button id="addBox">Box self-test</button>
         <input type="file" id="imageFile" accept="image/png,image/jpeg" hidden>
@@ -25,12 +26,17 @@
         <button id="back">Back</button>
         <button id="delete">Delete</button>
       </div>
-      <div class="row"><label>Preview <input type="checkbox" id="showBitmap"></label></div>
+      <div class="row"><label class="chk"><input type="checkbox" id="showBitmap"> Preview 1-bpp output</label></div>
     </div>
 
     <div class="panel" id="propsPanel">
       <h2>Selected element</h2>
       <div id="props"><em>nothing selected</em></div>
+    </div>
+
+    <div class="panel">
+      <h2>Layers</h2>
+      <ul id="layers" class="layers"></ul>
     </div>
 
     <div class="panel">
@@ -59,6 +65,15 @@
         <button id="disconnect" disabled>Disconnect</button>
       </div>
       <div id="status"><span class="dot"></span><span id="statusText">disconnected</span></div>
+      <div class="row run">
+        <label>Copies<input type="number" id="copies" value="1" min="1" step="1"></label>
+        <span id="copiesNote" class="note"></span>
+      </div>
+      <div class="row stepper" id="variantStepper" hidden>
+        <button id="variantPrev">◀</button>
+        <span id="variantLabel">Row 1 / 1</span>
+        <button id="variantNext">▶</button>
+      </div>
       <div class="row"><button id="print" class="primary" disabled>Print</button></div>
     </div>
   </div>
