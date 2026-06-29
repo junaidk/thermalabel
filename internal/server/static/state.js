@@ -72,7 +72,7 @@ export function resolveDoc(doc, row = 0) {
   return {
     ...doc,
     elements: doc.elements.map((e) =>
-      e.type === 'placeholder' ? { ...e, type: 'text', text: e.values[row] ?? '' } : e),
+      e.type === 'placeholder' ? { ...e, type: 'text', text: e.values[row] ?? '' } : { ...e }),
   };
 }
 
