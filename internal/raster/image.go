@@ -34,6 +34,9 @@ func LoadImage(path string, width int) (*Image, error) {
 	}
 
 	scaled := image.NewGray(image.Rect(0, 0, width, height))
+	for i := range scaled.Pix { // white canvas so transparent source pixels don't invert
+		scaled.Pix[i] = 255
+	}
 	xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), src, b, xdraw.Over, nil)
 	return ditherFloydSteinberg(scaled), nil
 }

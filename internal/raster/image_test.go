@@ -77,3 +77,52 @@ func TestLoadImageMissingFile(t *testing.T) {
 		t.Fatal("expected error for missing file")
 	}
 }
+
+func TestLoadImageTransparentRegionNotBurned(t *testing.T) {
+	// A PNG with a transparent left half and an opaque-black right half.
+	// Transparent pixels must resolve toward white (no burn), not black.
+	w, h := 48, 24
+	src := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			if x < w/2 {
+				src.SetNRGBA(x, y, color.NRGBA{0, 0, 0, 0}) // fully transparent
+			} else {
+				src.SetNRGBA(x, y, color.NRGBA{0, 0, 0, 255}) // opaque black
+			}
+		}
+	}
+	path := filepath.Join(t.TempDir(), "alpha.png")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(f, src); err != nil {
+		f.Close()
+		t.Fatal(err)
+	}
+	f.Close()
+
+	img, err := LoadImage(path, 96)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leftBurn, rightBurn := 0, 0
+	for y := 0; y < img.H; y++ {
+		for x := 0; x < img.W; x++ {
+			if img.Px[y*img.W+x] {
+				if x < img.W/2 {
+					leftBurn++
+				} else {
+					rightBurn++
+				}
+			}
+		}
+	}
+	if leftBurn != 0 {
+		t.Fatalf("transparent half should have no burn, got %d", leftBurn)
+	}
+	if rightBurn == 0 {
+		t.Fatal("opaque-black half should burn")
+	}
+}

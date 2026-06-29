@@ -58,7 +58,7 @@ func (p *Printer) Print(build Build) error {
 	p.sleep(300 * time.Millisecond)
 
 	if err := p.t.Write([]byte{0x01}); err != nil { // init/wake; reply carries width
-		return err
+		return fmt.Errorf("write init (01): %w", err)
 	}
 	p.sleep(600 * time.Millisecond)
 	width := p.job.DefaultWidth
@@ -80,7 +80,7 @@ func (p *Printer) Print(build Build) error {
 	}
 
 	if err := p.t.Write([]byte{0x04}); err != nil { // begin
-		return err
+		return fmt.Errorf("write begin (04): %w", err)
 	}
 	p.sleep(200 * time.Millisecond)
 
