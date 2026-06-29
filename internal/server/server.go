@@ -94,11 +94,12 @@ func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	if s.live != nil {
-		_ = s.live.Disconnect()
-	}
+	prev := s.live
 	s.live, s.devName = conn, req.Name
 	s.mu.Unlock()
+	if prev != nil {
+		_ = prev.Disconnect()
+	}
 	writeJSON(w, 200, map[string]string{"status": "ok"})
 }
 
