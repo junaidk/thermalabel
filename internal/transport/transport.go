@@ -123,15 +123,21 @@ func (b *BLE) discover() error {
 	return nil
 }
 
-// List scans for the timeout and prints every unique advertisement, then
-// returns. Diagnostic only — no connect.
-func List(scanTimeout time.Duration) error {
+// Device is one advertised BLE peripheral seen during a scan.
+type Device struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
+}
+
+// ListDevices scans for scanTimeout and returns every unique advertisement
+// (deduplicated by address). Diagnostic/selection helper — it does not connect.
+func ListDevices(scanTimeout time.Duration) ([]Device, error) {
 	adapter := bluetooth.DefaultAdapter
 	if err := adapter.Enable(); err != nil {
-		return fmt.Errorf("enable BLE adapter: %w", err)
+		return nil, fmt.Errorf("enable BLE adapter: %w", err)
 	}
 	seen := map[string]bool{}
-	n := 0
+	var devices []Device
 	timer := time.AfterFunc(scanTimeout, func() { _ = adapter.StopScan() })
 	err := adapter.Scan(func(a *bluetooth.Adapter, r bluetooth.ScanResult) {
 		key := r.Address.String()
@@ -139,13 +145,25 @@ func List(scanTimeout time.Duration) error {
 			return
 		}
 		seen[key] = true
-		n++
-		fmt.Printf("  [%2d] %s  name=%q  rssi=%d\n", n, key, r.LocalName(), r.RSSI)
+		devices = append(devices, Device{Name: strings.TrimSpace(r.LocalName()), Address: key})
 	})
 	timer.Stop()
 	if err != nil {
-		return fmt.Errorf("scan: %w", err)
+		return nil, fmt.Errorf("scan: %w", err)
 	}
-	fmt.Printf("%d device(s) seen.\n", n)
+	return devices, nil
+}
+
+// List scans and prints every unique advertisement, then returns. Diagnostic
+// only — no connect.
+func List(scanTimeout time.Duration) error {
+	devices, err := ListDevices(scanTimeout)
+	if err != nil {
+		return err
+	}
+	for i, d := range devices {
+		fmt.Printf("  [%2d] %s  name=%q\n", i+1, d.Address, d.Name)
+	}
+	fmt.Printf("%d device(s) seen.\n", len(devices))
 	return nil
 }
