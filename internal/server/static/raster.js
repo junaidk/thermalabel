@@ -13,13 +13,18 @@ export function drawElement(ctx, e) {
   if (e.type === 'text') {
     ctx.fillStyle = '#000';
     ctx.textBaseline = 'top';
-    ctx.font = `${e.fontPx}px sans-serif`;
+    const style = `${e.italic ? 'italic ' : ''}${e.bold ? 'bold ' : ''}`;
+    ctx.font = `${style}${e.fontPx}px sans-serif`;
     const lineH = e.fontPx * 1.2;
+    const ulH = Math.max(1, Math.round(e.fontPx / 12));
     e.text.split('\n').forEach((line, i) => {
+      const wln = ctx.measureText(line).width;
       let x = 0;
-      if (e.align === 'center') x = (e.w - ctx.measureText(line).width) / 2;
-      else if (e.align === 'right') x = e.w - ctx.measureText(line).width;
-      ctx.fillText(line, x, i * lineH);
+      if (e.align === 'center') x = (e.w - wln) / 2;
+      else if (e.align === 'right') x = e.w - wln;
+      const y = i * lineH;
+      ctx.fillText(line, x, y);
+      if (e.underline && line.length) ctx.fillRect(x, y + e.fontPx, wln, ulH);
     });
   } else if (e.type === 'image' && e._img) {
     ctx.drawImage(e._img, 0, 0, e.w, e.h);

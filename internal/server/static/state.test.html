@@ -22,6 +22,9 @@ check('two elements', doc.elements.length === 2);
 check('unique ids', t1.id !== t2.id);
 check('find returns element', find(doc, t1.id) === t1);
 
+const styled = addText(newDoc(), 'styled');
+check('text style defaults', styled.bold === false && styled.italic === false && styled.underline === false);
+
 bringForward(doc, t1.id); // t1 was first -> should now be after t2
 check('bringForward reorders', doc.elements[1].id === t1.id);
 

@@ -10,7 +10,7 @@ export function find(doc, id) {
 }
 
 export function addText(doc, text = 'Text') {
-  const e = { id: ++doc.seq, type: 'text', x: 8, y: 8, w: 140, h: 40, rot: 0, text, fontPx: 28, align: 'left' };
+  const e = { id: ++doc.seq, type: 'text', x: 8, y: 8, w: 140, h: 40, rot: 0, text, fontPx: 28, align: 'left', bold: false, italic: false, underline: false };
   doc.elements.push(e);
   return e;
 }
