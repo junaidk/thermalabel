@@ -1,7 +1,8 @@
-# Phase 5 — `labelprint` (Go production CLI)
+# WP9523A — `labelprint` (Go production CLI)
 
 Drives the Vson WP9523A BLE thermal label printer from macOS. Lifts the validated
-[poc/](poc/) into clean packages and adds text + image content.
+proof-of-concept ([../phase5/poc/](../phase5/poc/)) into clean packages and adds
+text + image content. (Built in Phase 5 — see the [project README](../README.md).)
 
 ## Layout
 
@@ -14,7 +15,7 @@ Drives the Vson WP9523A BLE thermal label printer from macOS. Lifts the validate
 ## Run (from Terminal.app — needs the Bluetooth permission prompt)
 
 ```bash
-cd phase5
+cd wp9523a
 go run ./cmd/labelprint --dry-run                 # dump bytes, no hardware
 go run ./cmd/labelprint                            # box self-test label
 go run ./cmd/labelprint --text "Hello\nWorld"      # text label
@@ -30,7 +31,7 @@ Flags: `--addr`, `--text`, `--image`, `--font-size`, `--density` (39),
 ## Tests
 
 ```bash
-cd phase5 && go test ./... && go vet ./...
+cd wp9523a && go test ./... && go vet ./...
 ```
 
 All non-BLE logic is unit-tested (encoder byte-parity, text/image rendering,
