@@ -1,0 +1,5 @@
+/labelprint
+*.test
+*.out
+.superpowers/
+bin/
