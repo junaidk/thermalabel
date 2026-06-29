@@ -119,11 +119,13 @@ $('disconnect').onclick = async () => {
 
 $('print').onclick = async () => {
   const r = rasterize(app.doc);
+  // Server-side int fields are rounded so fractional input can't 400 the print
+  // (feedMM/gapMM map to float64 and stay fractional).
   const payload = {
     width: r.width, height: r.height, pixels: r.pixelsBase64,
-    density: +$('density').value, feedMM: +$('feedMM').value,
-    labelType: +$('labelType').value, labelLenMM: +$('labelLenMM').value,
-    gapMM: +$('gapMM').value, headerWaitMs: +$('headerWaitMs').value, printWaitMs: +$('printWaitMs').value,
+    density: Math.round(+$('density').value), feedMM: +$('feedMM').value,
+    labelType: Math.round(+$('labelType').value), labelLenMM: Math.round(+$('labelLenMM').value),
+    gapMM: +$('gapMM').value, headerWaitMs: Math.round(+$('headerWaitMs').value), printWaitMs: Math.round(+$('printWaitMs').value),
   };
   $('print').disabled = true;
   $('statusText').textContent = 'printing…';
