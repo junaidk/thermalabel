@@ -28,6 +28,24 @@ Flags: `--addr`, `--text`, `--image`, `--font-size`, `--density` (39),
 (40), `--gap` (2.0), `--header-wait` (1.5s), `--print-wait` (3s),
 `--scan-timeout` (20s), `--dry-run`, `--list`.
 
+## Label designer GUI (`labelgui`)
+
+A local web app: drag text/image/box elements onto a horizontal label, rotate
+in 90° steps, preview the exact 1-bpp output, and print over BLE.
+
+```bash
+cd wp9523a
+go run ./cmd/labelgui            # serve on localhost:8080 and open the browser
+go run ./cmd/labelgui --no-open  # serve without opening a browser
+```
+
+Run it from **Terminal.app** so it inherits the Bluetooth permission. The
+browser renders the label at the printer's exact 96-dot resolution and posts the
+finished bitmap; the Go server (`internal/server`) drives the existing print
+sequence over a persistent connection. The full designer flow is verified
+end-to-end in a headless browser; printing on the physical WP9523A is pending a
+hardware run from Terminal.app.
+
 ## Tests
 
 ```bash
@@ -38,3 +56,10 @@ All non-BLE logic is unit-tested (encoder byte-parity, text/image rendering,
 matcher, and the full print sequence against a fake transport). The packaged
 CLI is **validated on hardware (2026-06-29)**: `--text` and `--image` both
 print real labels on the WP9523A over BLE from macOS.
+
+The `labelgui` server (bitmap decode, connection lifecycle, print sequence,
+width-mismatch) is unit-tested against a fake transport. The browser modules
+`raster.js` and `state.js` have in-browser assertion harnesses
+(`/raster.test.html`, `/state.test.html`); the rest of the UI is verified by the
+preview==print invariant and an end-to-end headless-browser check. A physical
+hardware print on the WP9523A is still pending.
