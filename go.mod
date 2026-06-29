@@ -2,7 +2,10 @@ module wp9523a
 
 go 1.26
 
-require golang.org/x/image v0.43.0
+require (
+	golang.org/x/image v0.43.0
+	tinygo.org/x/bluetooth v0.15.0
+)
 
 require (
 	github.com/go-ole/go-ole v1.2.6 // indirect
@@ -17,5 +20,4 @@ require (
 	golang.org/x/exp v0.0.0-20241204233417-43b7b7cde48d // indirect
 	golang.org/x/sys v0.11.0 // indirect
 	golang.org/x/text v0.38.0 // indirect
-	tinygo.org/x/bluetooth v0.15.0 // indirect
 )

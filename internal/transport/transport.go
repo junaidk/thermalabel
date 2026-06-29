@@ -75,6 +75,9 @@ func Connect(addr string, scanTimeout time.Duration) (*BLE, error) {
 func scan(adapter *bluetooth.Adapter, addr string, timeout time.Duration) (bluetooth.ScanResult, error) {
 	var found bluetooth.ScanResult
 	var hit bool
+	// found/hit are written only by the Scan callback (which the library invokes
+	// serially) and read only here after Scan returns — and Scan does not return
+	// until StopScan, so the reads happen-after the last callback. No lock needed.
 	timer := time.AfterFunc(timeout, func() { _ = adapter.StopScan() })
 	err := adapter.Scan(func(a *bluetooth.Adapter, r bluetooth.ScanResult) {
 		if !hit && MatchesPrinter(r.LocalName(), r.Address.String(), addr) {
