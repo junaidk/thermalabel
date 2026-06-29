@@ -42,9 +42,8 @@ go run ./cmd/labelgui --no-open  # serve without opening a browser
 Run it from **Terminal.app** so it inherits the Bluetooth permission. The
 browser renders the label at the printer's exact 96-dot resolution and posts the
 finished bitmap; the Go server (`internal/server`) drives the existing print
-sequence over a persistent connection. The full designer flow is verified
-end-to-end in a headless browser; printing on the physical WP9523A is pending a
-hardware run from Terminal.app.
+sequence over a persistent connection. **Validated on hardware (2026-06-29):**
+both text and image labels print on the WP9523A over BLE.
 
 ## Tests
 
@@ -61,5 +60,5 @@ The `labelgui` server (bitmap decode, connection lifecycle, print sequence,
 width-mismatch) is unit-tested against a fake transport. The browser modules
 `raster.js` and `state.js` have in-browser assertion harnesses
 (`/raster.test.html`, `/state.test.html`); the rest of the UI is verified by the
-preview==print invariant and an end-to-end headless-browser check. A physical
-hardware print on the WP9523A is still pending.
+preview==print invariant and an end-to-end headless-browser check, plus a
+hardware print on the WP9523A (text + image, 2026-06-29).
