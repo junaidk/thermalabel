@@ -48,7 +48,7 @@ Run it from **Terminal.app** so it inherits the Bluetooth permission. The
 browser renders the label at the printer's exact 96-dot resolution and posts the
 finished bitmap; the Go server (`internal/server`) drives the existing print
 sequence over a persistent connection. **Validated on hardware (2026-06-29):**
-both text and image labels print on the WP9523A over BLE.
+text, image, placeholder batches, and copies all print on the WP9523A over BLE.
 
 ## Tests
 
