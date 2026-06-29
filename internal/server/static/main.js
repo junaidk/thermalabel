@@ -1,5 +1,5 @@
 // main.js — entry point: builds the app context, wires controls, renders, and
-// drives connect/print.
+// drives connect/print (including placeholder batches and copies).
 import * as state from './state.js';
 import { drawEditor } from './canvas.js';
 import { rasterize } from './raster.js';
@@ -15,8 +15,13 @@ const app = {
   selectedId: null,
   showBitmap: false,
   connected: false,
-  select(id) { app.selectedId = id; renderProps(); },
-  render() { drawEditor(canvas, app.doc, app.scale, app.selectedId, app.showBitmap); },
+  previewRow: 0,
+  select(id) { app.selectedId = id; renderProps(); renderLayers(); },
+  render() {
+    drawEditor(canvas, state.resolveDoc(app.doc, app.previewRow), app.scale, app.selectedId, app.showBitmap);
+    renderLayers();
+    updateRunUI();
+  },
 };
 
 function toast(msg) {
@@ -28,6 +33,62 @@ function toast(msg) {
 
 function selected() { return state.find(app.doc, app.selectedId); }
 
+// --- Run sizing (placeholder rows vs copies) ---------------------------------
+function placeholders() {
+  return app.doc.elements.filter((e) => e.type === 'placeholder' && e.values.length > 0);
+}
+function copiesValue() {
+  return Math.max(1, Math.round(+$('copies').value) || 1);
+}
+function runSize() {
+  const phs = placeholders();
+  if (phs.length) return Math.min(...phs.map((p) => p.values.length));
+  return copiesValue();
+}
+
+function updateRunUI() {
+  const phs = placeholders();
+  const run = runSize();
+  $('copies').disabled = phs.length > 0;
+  $('copiesNote').textContent = phs.length > 0 ? 'ignored — placeholder defines run' : '';
+  const stepper = $('variantStepper');
+  if (phs.length > 0) {
+    stepper.hidden = false;
+    if (app.previewRow >= run) app.previewRow = run - 1;
+    if (app.previewRow < 0) app.previewRow = 0;
+    $('variantLabel').textContent = `Row ${app.previewRow + 1} / ${run}`;
+    $('variantPrev').disabled = app.previewRow <= 0;
+    $('variantNext').disabled = app.previewRow >= run - 1;
+  } else {
+    stepper.hidden = true;
+    app.previewRow = 0;
+  }
+  $('print').textContent = `Print (${run})`;
+}
+
+// --- Properties panel --------------------------------------------------------
+function fontAlignRow(e) {
+  return `<div class="row"><label>Font px<input type="number" id="pFont" value="${e.fontPx}"></label>
+    <label>Align<select id="pAlign">
+      <option ${e.align === 'left' ? 'selected' : ''}>left</option>
+      <option ${e.align === 'center' ? 'selected' : ''}>center</option>
+      <option ${e.align === 'right' ? 'selected' : ''}>right</option></select></label></div>`;
+}
+function styleRow(e) {
+  return `<div class="row toggles">
+    <label class="chk"><input type="checkbox" id="pBold" ${e.bold ? 'checked' : ''}> Bold</label>
+    <label class="chk"><input type="checkbox" id="pItalic" ${e.italic ? 'checked' : ''}> Italic</label>
+    <label class="chk"><input type="checkbox" id="pUnderline" ${e.underline ? 'checked' : ''}> Underline</label>
+  </div>`;
+}
+function wireTextProps(e) {
+  $('pFont').oninput = (ev) => { e.fontPx = +ev.target.value || 8; app.render(); };
+  $('pAlign').onchange = (ev) => { e.align = ev.target.value; app.render(); };
+  $('pBold').onchange = (ev) => { e.bold = ev.target.checked; app.render(); };
+  $('pItalic').onchange = (ev) => { e.italic = ev.target.checked; app.render(); };
+  $('pUnderline').onchange = (ev) => { e.underline = ev.target.checked; app.render(); };
+}
+
 function renderProps() {
   const e = selected();
   const box = $('props');
@@ -35,21 +96,52 @@ function renderProps() {
   if (e.type === 'text') {
     box.innerHTML = `
       <label>Text<textarea id="pText" rows="2">${e.text.replace(/</g, '&lt;')}</textarea></label>
-      <div class="row"><label>Font px<input type="number" id="pFont" value="${e.fontPx}"></label>
-        <label>Align<select id="pAlign">
-          <option ${e.align==='left'?'selected':''}>left</option>
-          <option ${e.align==='center'?'selected':''}>center</option>
-          <option ${e.align==='right'?'selected':''}>right</option></select></label></div>`;
+      ${fontAlignRow(e)}
+      ${styleRow(e)}`;
     $('pText').oninput = (ev) => { e.text = ev.target.value; app.render(); };
-    $('pFont').oninput = (ev) => { e.fontPx = +ev.target.value || 8; app.render(); };
-    $('pAlign').onchange = (ev) => { e.align = ev.target.value; app.render(); };
+    wireTextProps(e);
+  } else if (e.type === 'placeholder') {
+    box.innerHTML = `
+      <label>Values (one per line or comma-separated)
+        <textarea id="pValues" rows="4">${e.values.join('\n').replace(/</g, '&lt;')}</textarea></label>
+      ${fontAlignRow(e)}
+      ${styleRow(e)}
+      <div class="row note">prints one label per row</div>`;
+    $('pValues').oninput = (ev) => { e.values = state.parseList(ev.target.value); app.render(); };
+    wireTextProps(e);
+  } else if (e.type === 'image') {
+    box.innerHTML = `<div class="row">image · ${e.w}×${e.h} dots · rot ${e.rot}°</div>
+      <div class="row"><button id="pFit">Fit to label</button></div>`;
+    $('pFit').onclick = () => { state.fitImage(app.doc, e); app.render(); renderProps(); };
   } else {
     box.innerHTML = `<div class="row">type: ${e.type} · ${e.w}×${e.h} dots · rot ${e.rot}°</div>`;
   }
 }
 
-// Toolbar.
+// --- Layers list -------------------------------------------------------------
+function layerLabel(e) {
+  if (e.type === 'text') return `T  ${(e.text || '').slice(0, 18) || '(empty)'}`;
+  if (e.type === 'placeholder') return `{} ${(e.values[0] || '').slice(0, 14)} (${e.values.length})`;
+  if (e.type === 'image') return `IMG  ${e.w}×${e.h}`;
+  if (e.type === 'rect') return e.stroke ? 'BOX  outline' : 'BOX  filled';
+  return e.type;
+}
+function renderLayers() {
+  const ul = $('layers');
+  ul.innerHTML = '';
+  for (let i = app.doc.elements.length - 1; i >= 0; i--) {
+    const e = app.doc.elements[i];
+    const li = document.createElement('li');
+    li.textContent = layerLabel(e);
+    if (e.id === app.selectedId) li.className = 'sel';
+    li.onclick = () => { app.select(e.id); app.render(); };
+    ul.appendChild(li);
+  }
+}
+
+// --- Toolbar -----------------------------------------------------------------
 $('addText').onclick = () => { app.select(state.addText(app.doc).id); app.render(); };
+$('addPlaceholder').onclick = () => { app.select(state.addPlaceholder(app.doc).id); app.render(); };
 $('addBox').onclick = () => { app.select(state.addBox(app.doc).id); app.render(); };
 $('addImage').onclick = () => $('imageFile').click();
 $('imageFile').onchange = (ev) => {
@@ -71,7 +163,12 @@ $('delete').onclick = () => { if (app.selectedId) { state.removeElement(app.doc,
 $('showBitmap').onchange = (ev) => { app.showBitmap = ev.target.checked; app.render(); };
 $('lengthMM').oninput = (ev) => { state.setLengthMM(app.doc, +ev.target.value || 1); app.render(); };
 
-// Printer controls.
+// --- Run controls ------------------------------------------------------------
+$('copies').oninput = () => updateRunUI();
+$('variantPrev').onclick = () => { app.previewRow -= 1; app.render(); };
+$('variantNext').onclick = () => { app.previewRow += 1; app.render(); };
+
+// --- Printer controls --------------------------------------------------------
 $('scan').onclick = async () => {
   $('scan').disabled = true;
   $('scan').textContent = 'Scanning…';
@@ -118,22 +215,29 @@ $('disconnect').onclick = async () => {
 };
 
 $('print').onclick = async () => {
-  const r = rasterize(app.doc);
+  if (!app.doc.elements.length) { toast('nothing to print'); return; }
+  const labels = state.planLabels(app.doc, copiesValue());
   // Server-side int fields are rounded so fractional input can't 400 the print
   // (feedMM/gapMM map to float64 and stay fractional).
-  const payload = {
-    width: r.width, height: r.height, pixels: r.pixelsBase64,
+  const params = {
     density: Math.round(+$('density').value), feedMM: +$('feedMM').value,
     labelType: Math.round(+$('labelType').value), labelLenMM: Math.round(+$('labelLenMM').value),
     gapMM: +$('gapMM').value, headerWaitMs: Math.round(+$('headerWaitMs').value), printWaitMs: Math.round(+$('printWaitMs').value),
   };
   $('print').disabled = true;
-  $('statusText').textContent = 'printing…';
+  let i = 0;
   try {
-    await api.print(payload);
-    toast('printed ✓');
-    $('statusText').textContent = `connected (done)`;
-  } catch (err) { toast('print failed: ' + err.message); $('statusText').textContent = 'connected'; }
+    for (; i < labels.length; i++) {
+      $('statusText').textContent = `printing ${i + 1}/${labels.length}…`;
+      const r = rasterize(labels[i]);
+      await api.print({ width: r.width, height: r.height, pixels: r.pixelsBase64, ...params });
+    }
+    toast(`printed ${labels.length} label${labels.length > 1 ? 's' : ''} ✓`);
+    $('statusText').textContent = 'connected (done)';
+  } catch (err) {
+    toast(`print failed at ${i + 1}/${labels.length}: ${err.message}`);
+    $('statusText').textContent = 'connected';
+  }
   $('print').disabled = !app.connected;
 };
 
