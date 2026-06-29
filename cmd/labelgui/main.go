@@ -6,7 +6,6 @@
 package main
 
 import (
-	"embed"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -17,9 +16,6 @@ import (
 	"wp9523a/internal/server"
 	"wp9523a/internal/transport"
 )
-
-//go:embed static
-var staticFS embed.FS
 
 // bleConnector is the real Connector: it scans/connects over BLE.
 type bleConnector struct{}
@@ -38,7 +34,7 @@ func main() {
 	noOpen := flag.Bool("no-open", false, "do not auto-open the browser")
 	flag.Parse()
 
-	sub, err := fs.Sub(staticFS, "static")
+	sub, err := fs.Sub(server.StaticFS, "static")
 	if err != nil {
 		panic(err)
 	}
