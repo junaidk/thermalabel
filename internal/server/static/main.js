@@ -8,6 +8,7 @@ import * as api from './api.js';
 
 const canvas = document.getElementById('editor');
 const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const app = {
   doc: state.newDoc(),
@@ -224,6 +225,7 @@ $('print').onclick = async () => {
     labelType: Math.round(+$('labelType').value), labelLenMM: Math.round(+$('labelLenMM').value),
     gapMM: +$('gapMM').value, headerWaitMs: Math.round(+$('headerWaitMs').value), printWaitMs: Math.round(+$('printWaitMs').value),
   };
+  const settleMs = Math.max(0, Math.round(+$('settleMs').value) || 0);
   $('print').disabled = true;
   let i = 0;
   try {
@@ -231,6 +233,8 @@ $('print').onclick = async () => {
       $('statusText').textContent = `printing ${i + 1}/${labels.length}…`;
       const r = rasterize(labels[i]);
       await api.print({ width: r.width, height: r.height, pixels: r.pixelsBase64, ...params });
+      // Let the printer re-home/settle before the next label in a batch.
+      if (settleMs && i < labels.length - 1) await sleep(settleMs);
     }
     toast(`printed ${labels.length} label${labels.length > 1 ? 's' : ''} ✓`);
     $('statusText').textContent = 'connected (done)';
