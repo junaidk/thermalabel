@@ -34,7 +34,6 @@ cd phase5 && go test ./... && go vet ./...
 ```
 
 All non-BLE logic is unit-tested (encoder byte-parity, text/image rendering,
-matcher, and the full print sequence against a fake transport). The BLE
-transport is the same path proven on hardware in [poc/](poc/); on-hardware
-validation of this packaged CLI is pending — run the commands above from
-Terminal.app with the printer on.
+matcher, and the full print sequence against a fake transport). The packaged
+CLI is **validated on hardware (2026-06-29)**: `--text` and `--image` both
+print real labels on the WP9523A over BLE from macOS.
