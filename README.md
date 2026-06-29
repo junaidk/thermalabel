@@ -30,8 +30,13 @@ Flags: `--addr`, `--text`, `--image`, `--font-size`, `--density` (39),
 
 ## Label designer GUI (`labelgui`)
 
-A local web app: drag text/image/box elements onto a horizontal label, rotate
-in 90° steps, preview the exact 1-bpp output, and print over BLE.
+A local web app: drag text/placeholder/image/box elements onto a horizontal
+label, rotate in 90° steps, style text (bold/italic/underline), auto-fit images
+to the label, preview the exact 1-bpp output, and print over BLE. A **text
+placeholder** holds a list of values (one per line or comma-separated) and
+prints one label per row (multiple placeholders zip by row); a **Copies** count
+prints N copies of a plain label. Batches print as sequential jobs over one
+connection.
 
 ```bash
 cd wp9523a
@@ -59,6 +64,6 @@ print real labels on the WP9523A over BLE from macOS.
 The `labelgui` server (bitmap decode, connection lifecycle, print sequence,
 width-mismatch) is unit-tested against a fake transport. The browser modules
 `raster.js` and `state.js` have in-browser assertion harnesses
-(`/raster.test.html`, `/state.test.html`); the rest of the UI is verified by the
-preview==print invariant and an end-to-end headless-browser check, plus a
-hardware print on the WP9523A (text + image, 2026-06-29).
+(`/raster.test.html`, `/state.test.html`) covering rasterization, text styling,
+placeholder resolution, the batch-run planner, and image auto-fit; the rest of
+the UI is verified by the preview==print invariant and an end-to-end check.
