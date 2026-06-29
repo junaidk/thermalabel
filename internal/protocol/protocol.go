@@ -46,6 +46,12 @@ func New(t Transport, job Job) *Printer {
 	return &Printer{t: t, job: job, sleep: time.Sleep}
 }
 
+// NewWithSleep is New with an injectable sleep, so callers (and tests) can skip
+// or shorten the real-time settle delays.
+func NewWithSleep(t Transport, job Job, sleep func(time.Duration)) *Printer {
+	return &Printer{t: t, job: job, sleep: sleep}
+}
+
 // Print runs the proven single-label sequence:
 //
 //	subscribe -> 01 (read width) -> build(width) -> 04 -> 02 header

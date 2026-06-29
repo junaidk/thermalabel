@@ -2,11 +2,14 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"sync"
 	"time"
 
+	"wp9523a/internal/protocol"
+	"wp9523a/internal/raster"
 	"wp9523a/internal/transport"
 )
 
@@ -125,6 +128,59 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, resp)
 }
 
+type printRequest struct {
+	Width        int     `json:"width"`
+	Height       int     `json:"height"`
+	Pixels       string  `json:"pixels"`
+	Density      int     `json:"density"`
+	FeedMM       float64 `json:"feedMM"`
+	LabelType    int     `json:"labelType"`
+	LabelLenMM   int     `json:"labelLenMM"`
+	GapMM        float64 `json:"gapMM"`
+	HeaderWaitMs int     `json:"headerWaitMs"`
+	PrintWaitMs  int     `json:"printWaitMs"`
+}
+
 func (s *Server) handlePrint(w http.ResponseWriter, r *http.Request) {
-	writeErr(w, http.StatusNotImplemented, "print not implemented yet")
+	var req printRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad request body: "+err.Error())
+		return
+	}
+	s.mu.Lock()
+	live := s.live
+	s.mu.Unlock()
+	if live == nil {
+		writeErr(w, http.StatusConflict, "not connected")
+		return
+	}
+	img, err := decodeBitmap(req.Width, req.Height, req.Pixels)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	job := protocol.Job{
+		Density:      req.Density,
+		LabelType:    req.LabelType,
+		LabelLenMM:   req.LabelLenMM,
+		GapMM:        req.GapMM,
+		FeedMM:       req.FeedMM,
+		DefaultWidth: req.Width,
+		HeaderWait:   time.Duration(req.HeaderWaitMs) * time.Millisecond,
+		PrintWait:    time.Duration(req.PrintWaitMs) * time.Millisecond,
+	}
+	build := func(width int) (*raster.Image, error) {
+		if width != req.Width {
+			return nil, fmt.Errorf("printer width %d != design width %d", width, req.Width)
+		}
+		return img, nil
+	}
+	if err := protocol.NewWithSleep(live, job, s.sleep).Print(build); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	s.mu.Lock()
+	s.lastWidth = req.Width
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]string{"status": "ok"})
 }

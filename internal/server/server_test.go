@@ -2,9 +2,11 @@ package server
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -139,3 +141,64 @@ func TestDisconnect(t *testing.T) {
 type errString string
 
 func (e errString) Error() string { return string(e) }
+
+func widthStatus(dots int) []byte {
+	return []byte{0x01, 0x0c, 0x00, byte(dots), byte(dots >> 8)}
+}
+
+// printBody builds a valid /api/print body for an all-white width x height label.
+func printBody(width, height int) string {
+	bpl := width / 8
+	packed := make([]byte, bpl*height)
+	return `{"width":` + itoa(width) + `,"height":` + itoa(height) +
+		`,"pixels":"` + base64.StdEncoding.EncodeToString(packed) +
+		`","density":39,"feedMM":0,"labelType":2,"labelLenMM":40,"gapMM":2.0,"headerWaitMs":0,"printWaitMs":0}`
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+func TestPrintNotConnected(t *testing.T) {
+	rr := do(t, newTestServer(&fakeConnector{}).Handler(), "POST", "/api/print", printBody(96, 16))
+	if rr.Code != http.StatusConflict {
+		t.Fatalf("code = %d, want 409", rr.Code)
+	}
+}
+
+func TestPrintDrivesSequence(t *testing.T) {
+	conn := &fakeConn{status: widthStatus(96)}
+	s := newTestServer(&fakeConnector{conn: conn})
+	h := s.Handler()
+	do(t, h, "POST", "/api/connect", `{"addr":"u","name":"p"}`)
+
+	rr := do(t, h, "POST", "/api/print", printBody(96, 16))
+	if rr.Code != 200 {
+		t.Fatalf("print code = %d, body=%s", rr.Code, rr.Body.String())
+	}
+	conn.mu.Lock()
+	defer conn.mu.Unlock()
+	if len(conn.writes) < 4 {
+		t.Fatalf("writes = %d, want >=4", len(conn.writes))
+	}
+	if !bytes.Equal(conn.writes[0], []byte{0x01}) || !bytes.Equal(conn.writes[1], []byte{0x04}) {
+		t.Fatalf("first writes = %x %x, want 01 04", conn.writes[0], conn.writes[1])
+	}
+	if conn.writes[2][0] != 0x02 {
+		t.Fatalf("third write opcode = %#x, want 0x02 header", conn.writes[2][0])
+	}
+	for _, p := range conn.writes[3:] {
+		if p[0] != 0x03 {
+			t.Fatalf("row opcode = %#x, want 0x03", p[0])
+		}
+	}
+}
+
+func TestPrintWidthMismatch(t *testing.T) {
+	conn := &fakeConn{status: widthStatus(80)} // printer says 80, design is 96
+	s := newTestServer(&fakeConnector{conn: conn})
+	h := s.Handler()
+	do(t, h, "POST", "/api/connect", `{"addr":"u","name":"p"}`)
+	rr := do(t, h, "POST", "/api/print", printBody(96, 16))
+	if rr.Code != http.StatusInternalServerError {
+		t.Fatalf("code = %d, want 500", rr.Code)
+	}
+}
