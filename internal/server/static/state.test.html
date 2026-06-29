@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>state.js tests</title>
+<pre id="out"></pre>
+<script type="module">
+import { newDoc, addText, addBox, removeElement, bringForward, setLengthMM, find } from './state.js';
+
+const out = document.getElementById('out');
+let fails = 0;
+function check(name, cond) {
+  out.textContent += (cond ? 'PASS ' : 'FAIL ') + name + '\n';
+  if (!cond) fails++;
+}
+
+const doc = newDoc();
+check('default length 278', doc.lengthDots === 278);
+check('width 96', doc.widthDots === 96);
+
+const t1 = addText(doc, 'Hello');
+const t2 = addText(doc, 'World');
+check('two elements', doc.elements.length === 2);
+check('unique ids', t1.id !== t2.id);
+check('find returns element', find(doc, t1.id) === t1);
+
+bringForward(doc, t1.id); // t1 was first -> should now be after t2
+check('bringForward reorders', doc.elements[1].id === t1.id);
+
+removeElement(doc, t1.id);
+check('remove drops element', doc.elements.length === 1 && !find(doc, t1.id));
+
+const b = addBox(doc);
+check('box spans label', b.w === doc.lengthDots && b.h === doc.widthDots);
+
+setLengthMM(doc, 40);
+check('40mm -> 320 dots', doc.lengthDots === 320);
+
+out.textContent += fails === 0 ? '\nALL PASS\n' : `\n${fails} FAILED\n`;
+</script>

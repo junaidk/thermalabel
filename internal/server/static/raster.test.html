@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>raster.js tests</title>
+<pre id="out"></pre>
+<script type="module">
+import { rasterize, packBits, rotate90CW } from './raster.js';
+
+const out = document.getElementById('out');
+let fails = 0;
+function check(name, cond) {
+  out.textContent += (cond ? 'PASS ' : 'FAIL ') + name + '\n';
+  if (!cond) fails++;
+}
+
+// Empty doc -> all-white -> all packed bytes zero.
+const empty = { widthDots: 96, lengthDots: 16, elements: [] };
+const r1 = rasterize(empty);
+check('empty width=96', r1.width === 96);
+check('empty height=16', r1.height === 16);
+check('empty all zero', atob(r1.pixelsBase64).split('').every(c => c.charCodeAt(0) === 0));
+
+// Full filled rect -> all burn -> all packed bytes 0xFF.
+const full = { widthDots: 96, lengthDots: 16,
+  elements: [{ type: 'rect', x: 0, y: 0, w: 16, h: 96, rot: 0, stroke: false }] };
+const r2 = rasterize(full);
+check('full all 0xFF', atob(r2.pixelsBase64).split('').every(c => c.charCodeAt(0) === 0xff));
+
+// rotate90CW maps landscape (x,y) -> printer (H-1-y, x).
+const W = 4, H = 2;
+const bits = new Uint8Array(W * H); // set landscape (0,0)
+bits[0] = 1;
+const rot = rotate90CW(bits, W, H);
+check('rot dims', rot.w === 2 && rot.h === 4);
+check('rot maps (0,0)->(1,0)', rot.bits[0 * 2 + 1] === 1);
+
+// packBits MSB-first.
+const pb = packBits(Uint8Array.from([1,0,0,0,0,0,0,1]), 8, 1);
+check('packBits MSB', pb.length === 1 && pb[0] === 0x81);
+
+out.textContent += fails === 0 ? '\nALL PASS\n' : `\n${fails} FAILED\n`;
+</script>

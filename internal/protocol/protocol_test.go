@@ -97,3 +97,16 @@ func TestPrintFeedAddsToHeaderHeight(t *testing.T) {
 		t.Fatalf("header = % x, want % x (feed added to H)", f.writes[2], wantHdr)
 	}
 }
+
+func TestNewWithSleepUsesInjectedSleep(t *testing.T) {
+	f := &fakeTransport{status: []byte{0x01, 0x0c, 0x00, 0x60, 0x00}} // width 96
+	n := 0
+	p := NewWithSleep(f, baseJob(), func(time.Duration) { n++ })
+	build := func(width int) (*raster.Image, error) { return raster.BuildBox(width, 8), nil }
+	if err := p.Print(build); err != nil {
+		t.Fatal(err)
+	}
+	if n == 0 {
+		t.Fatal("injected sleep was never called")
+	}
+}
