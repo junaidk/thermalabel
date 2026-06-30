@@ -3,3 +3,5 @@
 *.out
 .superpowers/
 bin/
+.DS_Store
+/research/phase5-go-poc/wp9523a-poc

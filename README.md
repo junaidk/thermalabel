@@ -1,8 +1,9 @@
 # WP9523A — `labelprint` (Go production CLI)
 
 Drives the Vson WP9523A BLE thermal label printer from macOS. Lifts the validated
-proof-of-concept ([../phase5/poc/](../phase5/poc/)) into clean packages and adds
-text + image content. (Built in Phase 5 — see the [project README](../README.md).)
+proof-of-concept ([research/phase5-go-poc/](research/phase5-go-poc/)) into clean
+packages and adds text + image content. (Built in Phase 5 — see the
+[project progress doc](docs/PROGRESS.md).)
 
 ## Layout
 
