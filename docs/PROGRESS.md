@@ -98,14 +98,14 @@ in later `a5`s = lines printed (progress).
 
 ## Repo layout
 
-This is the consolidated **`wp9523a/`** Git repository — the whole project lives
+This is the consolidated **`thermalabel/`** Git repository — the whole project lives
 here. The PoCs and research that led to the production driver are archived under
 `research/` and `docs/`. Large or unrelated material (APK decompile, raw HCI
 captures, the BLE scanner) is preserved on disk in a sibling `scratch/`
 directory that is **not** committed.
 
 ```
-wp9523a/                       ← this repository
+thermalabel/                       ← this repository
 ├── README.md                  module README (labelprint + labelgui)
 ├── go.mod  go.sum
 ├── cmd/                        labelprint (CLI) + labelgui (web designer)

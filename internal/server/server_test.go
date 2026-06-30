@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"wp9523a/internal/transport"
+	"thermalabel/internal/transport"
 )
 
 // fakeConn records writes and replays a canned status after the 01 init write

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"wp9523a/internal/raster"
+	"thermalabel/internal/raster"
 )
 
 // fakeTransport records writes and, after the 01 init write, replays a canned

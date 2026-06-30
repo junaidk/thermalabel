@@ -13,8 +13,8 @@ import (
 	"os/exec"
 	"time"
 
-	"wp9523a/internal/server"
-	"wp9523a/internal/transport"
+	"thermalabel/internal/server"
+	"thermalabel/internal/transport"
 )
 
 // bleConnector is the real Connector: it scans/connects over BLE.

@@ -12,9 +12,9 @@ import (
 	"os"
 	"time"
 
-	"wp9523a/internal/protocol"
-	"wp9523a/internal/raster"
-	"wp9523a/internal/transport"
+	"thermalabel/internal/protocol"
+	"thermalabel/internal/raster"
+	"thermalabel/internal/transport"
 )
 
 const (

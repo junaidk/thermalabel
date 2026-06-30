@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"wp9523a/internal/raster"
+	"thermalabel/internal/raster"
 )
 
 // Transport is the minimal BLE surface the protocol needs. *transport.BLE

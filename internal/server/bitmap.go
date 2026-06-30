@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"wp9523a/internal/raster"
+	"thermalabel/internal/raster"
 )
 
 // decodeBitmap rebuilds a raster.Image from a packed 1-bpp payload (base64 of

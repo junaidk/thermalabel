@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"wp9523a/internal/protocol"
-	"wp9523a/internal/raster"
-	"wp9523a/internal/transport"
+	"thermalabel/internal/protocol"
+	"thermalabel/internal/raster"
+	"thermalabel/internal/transport"
 )
 
 // Conn is a live printer connection: the protocol surface plus Disconnect.

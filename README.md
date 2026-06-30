@@ -16,7 +16,7 @@ packages and adds text + image content. (Built in Phase 5 — see the
 ## Run (from Terminal.app — needs the Bluetooth permission prompt)
 
 ```bash
-cd wp9523a
+cd thermalabel
 go run ./cmd/labelprint --dry-run                 # dump bytes, no hardware
 go run ./cmd/labelprint                            # box self-test label
 go run ./cmd/labelprint --text "Hello\nWorld"      # text label
@@ -40,7 +40,7 @@ prints N copies of a plain label. Batches print as sequential jobs over one
 connection.
 
 ```bash
-cd wp9523a
+cd thermalabel
 go run ./cmd/labelgui            # serve on localhost:8080 and open the browser
 go run ./cmd/labelgui --no-open  # serve without opening a browser
 ```
@@ -54,7 +54,7 @@ text, image, placeholder batches, and copies all print on the WP9523A over BLE.
 ## Tests
 
 ```bash
-cd wp9523a && go test ./... && go vet ./...
+cd thermalabel && go test ./... && go vet ./...
 ```
 
 All non-BLE logic is unit-tested (encoder byte-parity, text/image rendering,

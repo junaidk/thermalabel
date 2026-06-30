@@ -1,4 +1,4 @@
-module wp9523a
+module thermalabel
 
 go 1.26
 
