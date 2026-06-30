@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"thermalabel/internal/transport"
+	"github.com/junaidk/thermalabel/internal/transport"
 )
 
 // fakeConn records writes and replays a canned status after the 01 init write

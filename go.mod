@@ -1,4 +1,4 @@
-module thermalabel
+module github.com/junaidk/thermalabel
 
 go 1.26
 

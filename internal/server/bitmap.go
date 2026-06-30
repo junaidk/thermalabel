@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"thermalabel/internal/raster"
+	"github.com/junaidk/thermalabel/internal/raster"
 )
 
 // decodeBitmap rebuilds a raster.Image from a packed 1-bpp payload (base64 of

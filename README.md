@@ -15,6 +15,9 @@ packages and adds text + image content. (Built in Phase 5 — see the
 
 ## Run (from Terminal.app — needs the Bluetooth permission prompt)
 
+Install with `go install github.com/junaidk/thermalabel/cmd/labelprint@latest`
+(and `.../cmd/labelgui@latest`), or run from source:
+
 ```bash
 cd thermalabel
 go run ./cmd/labelprint --dry-run                 # dump bytes, no hardware

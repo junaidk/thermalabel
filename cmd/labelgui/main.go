@@ -13,8 +13,8 @@ import (
 	"os/exec"
 	"time"
 
-	"thermalabel/internal/server"
-	"thermalabel/internal/transport"
+	"github.com/junaidk/thermalabel/internal/server"
+	"github.com/junaidk/thermalabel/internal/transport"
 )
 
 // bleConnector is the real Connector: it scans/connects over BLE.

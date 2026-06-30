@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"thermalabel/internal/raster"
+	"github.com/junaidk/thermalabel/internal/raster"
 )
 
 // fakeTransport records writes and, after the 01 init write, replays a canned

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"thermalabel/internal/raster"
+	"github.com/junaidk/thermalabel/internal/raster"
 )
 
 // Transport is the minimal BLE surface the protocol needs. *transport.BLE

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"thermalabel/internal/protocol"
-	"thermalabel/internal/raster"
-	"thermalabel/internal/transport"
+	"github.com/junaidk/thermalabel/internal/protocol"
+	"github.com/junaidk/thermalabel/internal/raster"
+	"github.com/junaidk/thermalabel/internal/transport"
 )
 
 // Conn is a live printer connection: the protocol surface plus Disconnect.
