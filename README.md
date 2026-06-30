@@ -29,6 +29,22 @@ Flags: `--addr`, `--text`, `--image`, `--font-size`, `--density` (39),
 (40), `--gap` (2.0), `--header-wait` (1.5s), `--print-wait` (3s),
 `--scan-timeout` (20s), `--dry-run`, `--list`.
 
+## Selecting the printer
+
+By default the tools match the printer **by advertised name** — the constant
+`DeviceName = "9523A_1AE5"` in `internal/transport/transport.go`. No BLE address
+is hardcoded.
+
+- **Target a specific unit by address:** pass `labelprint --addr <UUID>`, or in
+  `labelgui` click **Scan** and pick the device. On macOS this is CoreBluetooth's
+  opaque per-host **peripheral UUID** (e.g. `1E69E259-…`), *not* the BLE MAC — and
+  it can differ on another Mac or after re-pairing.
+- **Discover the UUID:** `go run ./cmd/labelprint --list` (or **Scan** in
+  `labelgui`) lists each advertised device's address and name.
+- **Change the auto-match default** (e.g. a different WP9523A unit advertising
+  `9523A_<suffix>`): edit `DeviceName` in `internal/transport/transport.go` and
+  rebuild — then update the matcher expectations in `transport_test.go`.
+
 ## Label designer GUI (`labelgui`)
 
 A local web app: drag text/placeholder/image/box elements onto a horizontal
