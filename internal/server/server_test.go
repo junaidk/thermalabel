@@ -202,3 +202,42 @@ func TestPrintWidthMismatch(t *testing.T) {
 		t.Fatalf("code = %d, want 500", rr.Code)
 	}
 }
+
+func configMode(t *testing.T, s *Server) string {
+	t.Helper()
+	rr := do(t, s.Handler(), "GET", "/api/config", "")
+	if rr.Code != 200 {
+		t.Fatalf("config code = %d, want 200", rr.Code)
+	}
+	var cfg struct {
+		Bluetooth string `json:"bluetooth"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	return cfg.Bluetooth
+}
+
+func TestConfigHostMode(t *testing.T) {
+	if got := configMode(t, newTestServer(&fakeConnector{})); got != "host" {
+		t.Fatalf("bluetooth = %q, want host", got)
+	}
+}
+
+func TestConfigBrowserMode(t *testing.T) {
+	if got := configMode(t, NewBrowserServer(nil)); got != "browser" {
+		t.Fatalf("bluetooth = %q, want browser", got)
+	}
+}
+
+func TestBrowserModeHasNoPrinterRoutes(t *testing.T) {
+	h := NewBrowserServer(nil).Handler()
+	for _, r := range [][2]string{
+		{"GET", "/api/devices"}, {"POST", "/api/connect"}, {"POST", "/api/disconnect"},
+		{"GET", "/api/status"}, {"POST", "/api/print"},
+	} {
+		if rr := do(t, h, r[0], r[1], "{}"); rr.Code != http.StatusNotFound {
+			t.Errorf("%s %s code = %d, want 404", r[0], r[1], rr.Code)
+		}
+	}
+}

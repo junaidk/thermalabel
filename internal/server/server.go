@@ -46,14 +46,23 @@ func NewServer(conn Connector, scanTimeout time.Duration, static fs.FS) *Server 
 	return &Server{conn: conn, scanTO: scanTimeout, static: static, sleep: time.Sleep}
 }
 
+// NewBrowserServer builds a Server for browser mode. The page prints with the
+// Bluetooth adapter of the client device, so the server has no printer routes.
+func NewBrowserServer(static fs.FS) *Server {
+	return &Server{static: static}
+}
+
 // Handler returns the routed HTTP handler.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/devices", s.handleDevices)
-	mux.HandleFunc("POST /api/connect", s.handleConnect)
-	mux.HandleFunc("POST /api/disconnect", s.handleDisconnect)
-	mux.HandleFunc("GET /api/status", s.handleStatus)
-	mux.HandleFunc("POST /api/print", s.handlePrint)
+	mux.HandleFunc("GET /api/config", s.handleConfig)
+	if s.conn != nil {
+		mux.HandleFunc("GET /api/devices", s.handleDevices)
+		mux.HandleFunc("POST /api/connect", s.handleConnect)
+		mux.HandleFunc("POST /api/disconnect", s.handleDisconnect)
+		mux.HandleFunc("GET /api/status", s.handleStatus)
+		mux.HandleFunc("POST /api/print", s.handlePrint)
+	}
 	if s.static != nil {
 		mux.Handle("/", http.FileServerFS(s.static))
 	}
@@ -68,6 +77,15 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 
 func writeErr(w http.ResponseWriter, code int, msg string) {
 	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+// handleConfig tells the page which Bluetooth adapter to use.
+func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
+	mode := "host"
+	if s.conn == nil {
+		mode = "browser"
+	}
+	writeJSON(w, 200, map[string]string{"bluetooth": mode})
 }
 
 func (s *Server) handleDevices(w http.ResponseWriter, r *http.Request) {

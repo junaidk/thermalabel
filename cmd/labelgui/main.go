@@ -3,14 +3,20 @@
 // macOS Bluetooth permission:
 //
 //	go run ./cmd/labelgui          # opens http://localhost:8080
+//
+// With --bluetooth browser, the page prints with the Bluetooth adapter of the
+// device that opens it. The server then needs no Bluetooth access.
 package main
 
 import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
+	"os"
 	"os/exec"
+	"strconv"
 	"time"
 
 	"github.com/junaidk/thermalabel/internal/server"
@@ -29,7 +35,9 @@ func (bleConnector) List(timeout time.Duration) ([]transport.Device, error) {
 }
 
 func main() {
-	port := flag.Int("port", 8080, "localhost port to serve on")
+	port := flag.Int("port", 8080, "port to serve on")
+	listen := flag.String("listen", "localhost", "address to listen on (0.0.0.0 for all interfaces)")
+	mode := flag.String("bluetooth", "host", "Bluetooth adapter to use: host (this computer) or browser (the device that opens the page)")
 	scanTimeout := flag.Duration("scan-timeout", 20*time.Second, "BLE scan timeout for /api/devices and /api/connect")
 	noOpen := flag.Bool("no-open", false, "do not auto-open the browser")
 	flag.Parse()
@@ -38,13 +46,25 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	srv := server.NewServer(bleConnector{}, *scanTimeout, sub)
+	var srv *server.Server
+	switch *mode {
+	case "host":
+		srv = server.NewServer(bleConnector{}, *scanTimeout, sub)
+	case "browser":
+		srv = server.NewBrowserServer(sub)
+	default:
+		fmt.Fprintf(os.Stderr, "error: --bluetooth must be host or browser, got %q\n", *mode)
+		os.Exit(2)
+	}
 	url := fmt.Sprintf("http://localhost:%d", *port)
 	fmt.Printf("labelgui serving on %s (printer should be ON)\n", url)
 	if !*noOpen {
 		_ = exec.Command("open", url).Start() // macOS; best-effort
 	}
-	if err := http.ListenAndServe(fmt.Sprintf("localhost:%d", *port), srv.Handler()); err != nil {
+	if err := http.ListenAndServe(net.JoinHostPort(*listen, strconv.Itoa(*port)), srv.Handler()); err != nil {
 		fmt.Println("error:", err)
+		if *mode == "browser" {
+			os.Exit(1) // Docker must see the failure
+		}
 	}
 }
