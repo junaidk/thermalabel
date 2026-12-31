@@ -303,6 +303,7 @@ $('stage').addEventListener('click', (ev) => {
   app.select(null);
   app.render();
 });
+state.setLengthMM(app.doc, +$('lengthMM').value || 40); // the canvas must show the length in the field
 new ResizeObserver(() => app.render()).observe($('canvasBox'));
 loadMode();
 app.render();

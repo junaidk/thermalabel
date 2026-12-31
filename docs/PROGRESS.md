@@ -89,6 +89,10 @@ in later `a5`s = lines printed (progress).
 - **Known-good for 12×40 mm gap: `--height 278 --header-wait 1.5`** — prints the
   whole box with only a thin white margin on the left/right edges. These are now
   the script defaults.
+- **Update 2026-12-31:** a photo of a printed label shows a label length of about 40 mm.
+  Text prints centered when `labelgui` uses the full length of 40 mm (320 lines). The
+  4 mm dead zone did not occur. The bottom and right lines of a full-size box did not
+  show, so keep content 1 to 2 mm from the edges.
 - ⚠️ **Physical placement matters**: how the roll rests / is seated inside the
   printer measurably shifts the output between runs. Some of the offset wandering
   we chased is mechanical, not protocol. Re-seat the roll consistently before
