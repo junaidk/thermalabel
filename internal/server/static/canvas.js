@@ -2,10 +2,11 @@
 // 1-bpp burn preview. Shares compositing with raster.js so the preview matches.
 import { drawElement, compositeGray, floydSteinberg } from './raster.js';
 
-export const HANDLE = 8; // resize-handle square size, screen px
+export const HANDLE = 12; // resize-handle square size, screen px
 
-// drawEditor renders doc into canvas. scale = screen px per printer dot.
-export function drawEditor(canvas, doc, scale, selectedId, showBitmap) {
+// drawEditor renders doc into canvas. scale = canvas px per printer dot, and ui =
+// canvas px per screen px, which keeps lines and handles the same size on screen.
+export function drawEditor(canvas, doc, scale, selectedId, showBitmap, ui = 1) {
   const W = doc.lengthDots, H = doc.widthDots;
   canvas.width = W * scale;
   canvas.height = H * scale;
@@ -25,11 +26,11 @@ export function drawEditor(canvas, doc, scale, selectedId, showBitmap) {
 
   // 1-dot label border for orientation.
   ctx.strokeStyle = '#bbb';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, canvas.width - 1, canvas.height - 1);
+  ctx.lineWidth = ui;
+  ctx.strokeRect(ui / 2, ui / 2, canvas.width - ui, canvas.height - ui);
 
   const sel = doc.elements.find((e) => e.id === selectedId);
-  if (sel) drawSelection(ctx, sel, scale);
+  if (sel) drawSelection(ctx, sel, scale, ui);
 }
 
 function drawBitmapPreview(ctx, doc, scale, W, H) {
@@ -42,11 +43,12 @@ function drawBitmapPreview(ctx, doc, scale, W, H) {
   }
 }
 
-function drawSelection(ctx, e, scale) {
+function drawSelection(ctx, e, scale, ui) {
   const x = e.x * scale, y = e.y * scale, w = e.w * scale, h = e.h * scale;
   ctx.strokeStyle = '#1a73e8';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.5 * ui;
   ctx.strokeRect(x, y, w, h);
   ctx.fillStyle = '#1a73e8';
-  ctx.fillRect(x + w - HANDLE, y + h - HANDLE, HANDLE, HANDLE); // bottom-right resize handle
+  const s = HANDLE * ui;
+  ctx.fillRect(x + w - s, y + h - s, s, s); // bottom-right resize handle
 }

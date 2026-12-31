@@ -1,10 +1,12 @@
-// interactions.js — mouse hit-testing, dragging, and corner-resize on the
+// interactions.js — mouse and touch hit-testing, dragging, and corner-resize on the
 // editor canvas. Hit-testing uses each element's axis-aligned box (rotation is
 // ignored for picking, which is good enough for v1).
 import { HANDLE } from './canvas.js';
 
 // attachCanvas wires pointer events. app must provide:
-//   app.doc, app.scale, app.selectedId, app.select(id), app.render()
+//   app.doc, app.scale (screen px per dot), app.selectedId, app.select(id), app.render()
+const TOUCH_SLOP = 22; // handle reach for a finger, screen px
+
 export function attachCanvas(canvas, app) {
   let mode = null; // 'move' | 'resize'
   let startX = 0, startY = 0, orig = null;
@@ -22,15 +24,18 @@ export function attachCanvas(canvas, app) {
     return null;
   };
 
-  const onHandle = (e, p) => {
-    const hx = e.x + e.w, hy = e.y + e.h, m = HANDLE / app.scale;
+  const onHandle = (e, p, touch) => {
+    const hx = e.x + e.w, hy = e.y + e.h;
+    // On a small element, keep most of the area free for a move.
+    const m = Math.min((touch ? TOUCH_SLOP : HANDLE) / app.scale, Math.max(HANDLE / app.scale, Math.min(e.w, e.h) / 2));
     return p.x >= hx - m && p.x <= hx + m && p.y >= hy - m && p.y <= hy + m;
   };
 
   canvas.addEventListener('pointerdown', (ev) => {
+    if (!ev.isPrimary) return; // a second finger does not start a drag
     const p = toDots(ev);
     const sel = app.doc.elements.find((e) => e.id === app.selectedId);
-    if (sel && onHandle(sel, p)) {
+    if (sel && onHandle(sel, p, ev.pointerType === 'touch')) {
       mode = 'resize';
     } else {
       const hit = topHit(p);
@@ -48,7 +53,7 @@ export function attachCanvas(canvas, app) {
   });
 
   canvas.addEventListener('pointermove', (ev) => {
-    if (!mode) return;
+    if (!mode || !ev.isPrimary) return;
     const p = toDots(ev);
     const e = app.doc.elements.find((x) => x.id === app.selectedId);
     if (!e) return;
@@ -63,8 +68,12 @@ export function attachCanvas(canvas, app) {
     app.render();
   });
 
+  // This runs after pointerdown. A drag stops the page scroll, but a touch on an
+  // empty area still scrolls.
+  canvas.addEventListener('touchstart', (ev) => { if (mode) ev.preventDefault(); }, { passive: false });
+
   const end = (ev) => {
-    if (mode) {
+    if (mode && ev.isPrimary) {
       mode = null;
       orig = null;
       try { canvas.releasePointerCapture(ev.pointerId); } catch {}

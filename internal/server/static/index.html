@@ -2,36 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a73e8">
 <title>WP9523A Label Designer</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <header><span class="brand">WP9523A</span> Label Designer</header>
 <div id="app">
-  <div id="stage"><canvas id="editor"></canvas></div>
+  <div id="stage">
+    <div id="canvasBox"><canvas id="editor"></canvas></div>
+    <div id="stageBar">
+      <label class="chk"><input type="checkbox" id="showBitmap"> Print preview</label>
+      <div class="stepper" id="variantStepper" hidden>
+        <button id="variantPrev" aria-label="Previous row">◀</button>
+        <span id="variantLabel">Row 1 / 1</span>
+        <button id="variantNext" aria-label="Next row">▶</button>
+      </div>
+    </div>
+  </div>
   <div id="side">
     <div class="panel">
       <h2>Add</h2>
-      <div class="row">
+      <div class="grid4">
         <button id="addText">Text</button>
-        <button id="addPlaceholder">Placeholder</button>
+        <button id="addPlaceholder">List</button>
         <button id="addImage">Image</button>
-        <button id="addBox">Box self-test</button>
-        <input type="file" id="imageFile" accept="image/png,image/jpeg" hidden>
+        <button id="addBox">Box</button>
       </div>
-      <div class="row">
-        <button id="rotate">Rotate 90°</button>
-        <button id="forward">Forward</button>
-        <button id="back">Back</button>
-        <button id="delete">Delete</button>
-      </div>
-      <div class="row"><label class="chk"><input type="checkbox" id="showBitmap"> Preview 1-bpp output</label></div>
+      <input type="file" id="imageFile" accept="image/png,image/jpeg" hidden>
     </div>
 
     <div class="panel" id="propsPanel">
       <h2>Selected element</h2>
-      <div id="props"><em>nothing selected</em></div>
+      <div id="props"></div>
+      <div class="grid4" id="elementActions">
+        <button id="rotate">Rotate</button>
+        <button id="forward">Forward</button>
+        <button id="back">Back</button>
+        <button id="delete" class="danger">Delete</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -41,46 +51,44 @@
 
     <div class="panel">
       <h2>Label</h2>
-      <div class="row"><label>Length (mm)<input type="number" id="lengthMM" value="40" min="1" step="1"></label></div>
+      <div class="fields">
+        <label>Length (mm)<input type="number" id="lengthMM" value="40" min="1" step="1"></label>
+        <label>Copies<input type="number" id="copies" value="1" min="1" step="1"></label>
+      </div>
+      <div id="copiesNote" class="note"></div>
       <details>
         <summary>Advanced print settings</summary>
-        <div class="row"><label>Density<input type="number" id="density" value="39"></label>
-          <label>Feed (mm)<input type="number" id="feedMM" value="0" step="0.5"></label></div>
-        <div class="row"><label>Label type<select id="labelType"><option value="2">gap</option><option value="1">continuous</option></select></label>
-          <label>Label len (mm)<input type="number" id="labelLenMM" value="40"></label></div>
-        <div class="row"><label>Gap (mm)<input type="number" id="gapMM" value="2" step="0.5"></label></div>
-        <div class="row"><label>Header wait (ms)<input type="number" id="headerWaitMs" value="1500"></label>
-          <label>Print wait (ms)<input type="number" id="printWaitMs" value="3000"></label></div>
-        <div class="row"><label>Between labels (ms)<input type="number" id="settleMs" value="0" min="0" step="100"></label></div>
+        <div class="fields">
+          <label>Density<input type="number" id="density" value="39"></label>
+          <label>Feed (mm)<input type="number" id="feedMM" value="0" step="0.5"></label>
+          <label>Label type<select id="labelType"><option value="2">gap</option><option value="1">continuous</option></select></label>
+          <label>Label len (mm)<input type="number" id="labelLenMM" value="40"></label>
+          <label>Gap (mm)<input type="number" id="gapMM" value="2" step="0.5"></label>
+          <label>Header wait (ms)<input type="number" id="headerWaitMs" value="1500"></label>
+          <label>Print wait (ms)<input type="number" id="printWaitMs" value="3000"></label>
+          <label>Between labels (ms)<input type="number" id="settleMs" value="0" min="0" step="100"></label>
+        </div>
       </details>
     </div>
 
-    <div class="panel">
-      <h2>Printer</h2>
-      <div id="bleNote" class="row note" hidden></div>
-      <div class="row" id="scanRow">
-        <button id="scan">Scan</button>
-        <select id="devices"><option value="">— scan first —</option></select>
-      </div>
+    <div class="panel" id="scanRow">
+      <h2>Find printer</h2>
       <div class="row">
-        <button id="connect" disabled>Connect</button>
-        <button id="disconnect" disabled>Disconnect</button>
+        <button id="scan">Scan</button>
+        <select id="devices" aria-label="Printer"><option value="">— scan first —</option></select>
       </div>
-      <div id="status"><span class="dot"></span><span id="statusText">disconnected</span></div>
-      <div class="row run">
-        <label>Copies<input type="number" id="copies" value="1" min="1" step="1"></label>
-        <span id="copiesNote" class="note"></span>
-      </div>
-      <div class="row stepper" id="variantStepper" hidden>
-        <button id="variantPrev">◀</button>
-        <span id="variantLabel">Row 1 / 1</span>
-        <button id="variantNext">▶</button>
-      </div>
-      <div class="row"><button id="print" class="primary" disabled>Print</button></div>
+    </div>
+
+    <div id="printBar">
+      <div id="bleNote" class="note" hidden></div>
+      <div id="status" role="status"><span class="dot"></span><span id="statusText">disconnected</span></div>
+      <button id="connect" disabled>Connect</button>
+      <button id="disconnect" hidden>Disconnect</button>
+      <button id="print" class="primary" disabled>Print</button>
     </div>
   </div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="alert"></div>
 <script type="module" src="./main.js"></script>
 </body>
 </html>

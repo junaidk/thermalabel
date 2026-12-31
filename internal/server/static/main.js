@@ -11,16 +11,22 @@ const canvas = document.getElementById('editor');
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const MIN_SCALE = 1, MAX_SCALE = 4; // a label that is too long scrolls
+
 const app = {
   doc: state.newDoc(),
-  scale: 4,
+  scale: 4, // screen px per printer dot; render() fits it to the page
   selectedId: null,
   showBitmap: false,
   connected: false,
   previewRow: 0,
   select(id) { app.selectedId = id; renderProps(); renderLayers(); },
   render() {
-    drawEditor(canvas, state.resolveDoc(app.doc, app.previewRow), app.scale, app.selectedId, app.showBitmap);
+    app.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, $('canvasBox').clientWidth / app.doc.lengthDots));
+    // A whole number of canvas px per dot keeps the dots sharp.
+    const px = Math.ceil(app.scale * (window.devicePixelRatio || 1));
+    drawEditor(canvas, state.resolveDoc(app.doc, app.previewRow), px, app.selectedId, app.showBitmap, px / app.scale);
+    canvas.style.width = `${app.doc.lengthDots * app.scale}px`;
     renderLayers();
     updateRunUI();
   },
@@ -52,7 +58,7 @@ function updateRunUI() {
   const phs = placeholders();
   const run = runSize();
   $('copies').disabled = phs.length > 0;
-  $('copiesNote').textContent = phs.length > 0 ? 'ignored — placeholder defines run' : '';
+  $('copiesNote').textContent = phs.length > 0 ? 'The list sets the number of labels.' : '';
   const stepper = $('variantStepper');
   if (phs.length > 0) {
     stepper.hidden = false;
@@ -65,12 +71,12 @@ function updateRunUI() {
     stepper.hidden = true;
     app.previewRow = 0;
   }
-  $('print').textContent = `Print (${run})`;
+  $('print').textContent = run > 1 ? `Print ${run} labels` : 'Print';
 }
 
 // --- Properties panel --------------------------------------------------------
 function fontAlignRow(e) {
-  return `<div class="row"><label>Font px<input type="number" id="pFont" value="${e.fontPx}"></label>
+  return `<div class="fields"><label>Font px<input type="number" id="pFont" value="${e.fontPx}"></label>
     <label>Align<select id="pAlign">
       <option ${e.align === 'left' ? 'selected' : ''}>left</option>
       <option ${e.align === 'center' ? 'selected' : ''}>center</option>
@@ -94,7 +100,8 @@ function wireTextProps(e) {
 function renderProps() {
   const e = selected();
   const box = $('props');
-  if (!e) { box.innerHTML = '<em>nothing selected</em>'; return; }
+  $('elementActions').hidden = !e;
+  if (!e) { box.innerHTML = '<div class="hint">Tap an element on the label to edit it.</div>'; return; }
   if (e.type === 'text') {
     box.innerHTML = `
       <label>Text<textarea id="pText" rows="2">${e.text.replace(/</g, '&lt;')}</textarea></label>
@@ -108,7 +115,7 @@ function renderProps() {
         <textarea id="pValues" rows="4">${e.values.join('\n').replace(/</g, '&lt;')}</textarea></label>
       ${fontAlignRow(e)}
       ${styleRow(e)}
-      <div class="row note">prints one label per row</div>`;
+      <div class="note">Prints one label for each value.</div>`;
     $('pValues').oninput = (ev) => { e.values = state.parseList(ev.target.value); app.render(); };
     wireTextProps(e);
   } else if (e.type === 'image') {
@@ -225,7 +232,8 @@ function setConnected(on, name) {
   $('statusText').textContent = on ? `connected: ${name}` : 'disconnected';
   $('status').querySelector('.dot').classList.toggle('on', on);
   $('connect').disabled = on;
-  $('disconnect').disabled = !on;
+  $('connect').hidden = on;
+  $('disconnect').hidden = !on;
   $('print').disabled = !on;
 }
 
@@ -278,6 +286,7 @@ $('print').onclick = async () => {
 };
 
 attachCanvas(canvas, app);
+new ResizeObserver(() => app.render()).observe($('canvasBox'));
 loadMode();
 app.render();
 renderProps();
