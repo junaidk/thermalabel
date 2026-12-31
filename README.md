@@ -64,7 +64,32 @@ go run ./cmd/labelgui            # serve on localhost:8080 and open the browser
 go run ./cmd/labelgui --no-open  # serve without opening a browser
 ```
 
-Run it from **Terminal.app** so it inherits the Bluetooth permission. The
+### Bluetooth modes
+
+| Mode | Command | Adapter that prints |
+|------|---------|---------------------|
+| Host (default) | `labelgui` | The computer that runs `labelgui` |
+| Browser | `labelgui --bluetooth browser` | The device that opens the page |
+
+In browser mode, the server needs no Bluetooth access. Thus it can run in a container
+that is not near the printer. **Connect** opens the device picker of the browser, which
+shows each printer with a name that starts with `9523A_`.
+
+- Use Chrome or Edge on a computer or an Android device. Firefox, Safari and all iPhone
+  and iPad browsers cannot print.
+- In Brave, turn on `brave://flags/#brave-web-bluetooth-api`.
+- The page must use HTTPS or `localhost`.
+- The server has no login. Limit the access in the reverse proxy.
+- We printed labels from Chrome on macOS. We did not test other devices.
+
+`--listen` sets the address on which the server listens. The default is `localhost`.
+
+### Release
+
+`make release` builds the image `own/labelgui:<git hash>` on the Docker host. Then it
+deploys the `labelgui` stack. The container uses browser mode on port 8080.
+
+In host mode, run it from **Terminal.app** so it inherits the Bluetooth permission. The
 browser renders the label at the printer's exact 96-dot resolution and posts the
 finished bitmap; the Go server (`internal/server`) drives the existing print
 sequence over a persistent connection. **Validated on hardware (2026-06-29):**
@@ -83,7 +108,7 @@ print real labels on the WP9523A over BLE from macOS.
 
 The `labelgui` server (bitmap decode, connection lifecycle, print sequence,
 width-mismatch) is unit-tested against a fake transport. The browser modules
-`raster.js` and `state.js` have in-browser assertion harnesses
-(`/raster.test.html`, `/state.test.html`) covering rasterization, text styling,
+`raster.js`, `state.js`, `packets.js` and `webble.js` have in-browser assertion harnesses
+(`/raster.test.html`, `/state.test.html`, `/packets.test.html`, `/webble.test.html`) covering rasterization, text styling,
 placeholder resolution, the batch-run planner, and image auto-fit; the rest of
 the UI is verified by the preview==print invariant and an end-to-end check.
