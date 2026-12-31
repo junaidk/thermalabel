@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>packets.js tests</title>
+<pre id="out"></pre>
+<script type="module">
+import { header, rowPackets } from './packets.js';
+
+const out = document.getElementById('out');
+let fails = 0;
+function check(name, cond) {
+  out.textContent += (cond ? 'PASS ' : 'FAIL ') + name + '\n';
+  if (!cond) fails++;
+}
+const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+
+const jobs = await (await fetch('./testdata/jobs.json')).json();
+check('jobs loaded', jobs.length === 4);
+for (const { name, payload: p, writes } of jobs) {
+  const total = p.height + Math.floor(p.feedMM * 8 + 0.5);
+  const packed = new Uint8Array(total * p.width / 8); // blank feed rows at the end
+  packed.set(Uint8Array.from(atob(p.pixels), (c) => c.charCodeAt(0)));
+  check(`${name}: header`, hex(header(total, p.labelType, p.density, p.labelLenMM, p.gapMM)) === writes[2]);
+  const rows = rowPackets(packed, p.width, total).map(hex);
+  check(`${name}: rows`, JSON.stringify(rows) === JSON.stringify(writes.slice(3)));
+}
+
+out.textContent += fails === 0 ? '\nALL PASS\n' : `\n${fails} FAILED\n`;
+</script>

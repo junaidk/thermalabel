@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>webble.js tests</title>
+<pre id="out"></pre>
+<script type="module">
+import { printJob, createBackend } from './webble.js';
+
+const out = document.getElementById('out');
+let fails = 0;
+function check(name, cond) {
+  out.textContent += (cond ? 'PASS ' : 'FAIL ') + name + '\n';
+  if (!cond) fails++;
+}
+const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+const noSleep = async () => {};
+const widthStatus = (dots) => Uint8Array.of(0x01, 0x0c, 0x00, dots & 0xff, dots >> 8);
+const errorOf = async (promise) => { try { await promise; return null; } catch (err) { return err.message; } };
+
+const jobs = await (await fetch('./testdata/jobs.json')).json();
+const gap = jobs[0];
+
+// --- printJob ---
+function fakeLink(width, failAt = -1) {
+  const link = { writes: [], onNotify: null };
+  link.write = async (b) => {
+    if (link.writes.length === failAt) throw new Error('link lost');
+    link.writes.push(hex(b));
+    if (b.length === 1 && b[0] === 0x01 && width) link.onNotify(widthStatus(width));
+  };
+  return link;
+}
+for (const job of jobs) {
+  const link = fakeLink(96);
+  await printJob(link, job.payload, noSleep);
+  check(`${job.name}: same bytes as Go`, JSON.stringify(link.writes) === JSON.stringify(job.writes));
+}
+const narrow = fakeLink(80);
+check('width mismatch rejects', await errorOf(printJob(narrow, gap.payload, noSleep)) === 'printer width 80 != design width 96');
+check('width mismatch writes only 01', narrow.writes.join() === '01');
+const silent = fakeLink(0);
+check('no reported width prints', await errorOf(printJob(silent, gap.payload, noSleep)) === null && silent.writes.length === gap.writes.length);
+check('write error rejects', await errorOf(printJob(fakeLink(96, 4), gap.payload, noSleep)) === 'link lost');
+
+const waits = [];
+const twice = fakeLink(96);
+const waitPayload = { ...gap.payload, headerWaitMs: 1500, printWaitMs: 300 };
+await printJob(twice, waitPayload, noSleep);
+twice.onNotify(Uint8Array.of(0xa8)); // the first label is complete
+await printJob(twice, waitPayload, async (ms) => { waits.push(ms); });
+check('second print ignores old status', waits.join() === '300,600,200,1500,100,100,100,500');
+
+// --- createBackend ---
+function fakeBluetooth({ pickError, serviceError } = {}) {
+  const f = { requests: [], notifyStarts: 0, disconnects: 0, writes: [] };
+  const notify = new EventTarget();
+  notify.startNotifications = async () => { f.notifyStarts++; };
+  const write = {
+    writeValueWithResponse: async (b) => {
+      f.writes.push(hex(b));
+      if (b.length === 1 && b[0] === 0x01) {
+        notify.value = new DataView(widthStatus(96).buffer);
+        notify.dispatchEvent(new Event('characteristicvaluechanged'));
+      }
+    },
+  };
+  const service = { getCharacteristic: async (id) => ({ 0xfff1: write, 0xfff4: notify })[id] };
+  const device = new EventTarget();
+  device.name = '9523A_1AE5        ';
+  device.gatt = {
+    connected: false,
+    connect: async () => { device.gatt.connected = true; return device.gatt; },
+    getPrimaryService: async () => { if (serviceError) throw serviceError; return service; },
+    disconnect: () => {
+      f.disconnects++;
+      device.gatt.connected = false;
+      device.dispatchEvent(new Event('gattserverdisconnected'));
+    },
+  };
+  f.device = device;
+  f.requestDevice = async (opts) => { f.requests.push(opts); if (pickError) throw pickError; return device; };
+  return f;
+}
+function setup(opts) {
+  const bluetooth = fakeBluetooth(opts);
+  const s = { bluetooth, drops: 0 };
+  s.backend = createBackend({ bluetooth, sleep: noSleep, onDisconnect: () => { s.drops++; } });
+  return s;
+}
+
+const ok = setup();
+check('connect gives trimmed name', await ok.backend.connect() === '9523A_1AE5');
+check('picker options', JSON.stringify(ok.bluetooth.requests[0]) === JSON.stringify({ filters: [{ namePrefix: '9523A_' }], optionalServices: [0xfff0] }));
+await ok.backend.print(gap.payload);
+await ok.backend.print(gap.payload);
+check('two prints send two jobs', ok.bluetooth.writes.join() === [...gap.writes, ...gap.writes].join());
+check('notifications start one time', ok.bluetooth.notifyStarts === 1);
+ok.bluetooth.device.gatt.connected = false;
+ok.bluetooth.device.dispatchEvent(new Event('gattserverdisconnected'));
+check('lost link calls onDisconnect one time', ok.drops === 1);
+check('print after lost link rejects', await errorOf(ok.backend.print(gap.payload)) === 'not connected');
+
+await ok.backend.connect();
+await ok.backend.connect(); // same device object, so listeners must not add up
+ok.bluetooth.device.dispatchEvent(new Event('gattserverdisconnected'));
+check('reconnect does not add listeners', ok.drops === 2);
+
+const user = setup();
+await user.backend.connect();
+await user.backend.disconnect();
+check('disconnect releases the device', user.bluetooth.disconnects === 1);
+
+const cancelled = setup({ pickError: new DOMException('cancelled', 'NotFoundError') });
+check('closed picker gives null', await cancelled.backend.connect() === null);
+const denied = setup({ pickError: new DOMException('denied', 'SecurityError') });
+check('other picker error rejects', await errorOf(denied.backend.connect()) === 'denied');
+const wrong = setup({ serviceError: new Error('no service') });
+check('missing service rejects', await errorOf(wrong.backend.connect()) === 'no service');
+check('missing service releases the device', wrong.bluetooth.disconnects === 1);
+
+out.textContent += fails === 0 ? '\nALL PASS\n' : `\n${fails} FAILED\n`;
+</script>
