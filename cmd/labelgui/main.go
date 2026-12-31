@@ -56,12 +56,17 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: --bluetooth must be host or browser, got %q\n", *mode)
 		os.Exit(2)
 	}
-	url := fmt.Sprintf("http://localhost:%d", *port)
-	fmt.Printf("labelgui serving on %s (printer should be ON)\n", url)
+	addr := net.JoinHostPort(*listen, strconv.Itoa(*port))
+	host := *listen
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "localhost" // a browser cannot open 0.0.0.0
+	}
+	url := "http://" + net.JoinHostPort(host, strconv.Itoa(*port))
+	fmt.Printf("labelgui listening on %s, Bluetooth mode %s (printer should be ON)\n", addr, *mode)
 	if !*noOpen {
 		_ = exec.Command("open", url).Start() // macOS; best-effort
 	}
-	if err := http.ListenAndServe(net.JoinHostPort(*listen, strconv.Itoa(*port)), srv.Handler()); err != nil {
+	if err := http.ListenAndServe(addr, srv.Handler()); err != nil {
 		fmt.Println("error:", err)
 		if *mode == "browser" {
 			os.Exit(1) // Docker must see the failure

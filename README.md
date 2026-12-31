@@ -80,7 +80,8 @@ shows each printer with a name that starts with `9523A_`.
 - In Brave, turn on `brave://flags/#brave-web-bluetooth-api`.
 - The page must use HTTPS or `localhost`.
 - The server has no login. Limit the access in the reverse proxy.
-- We printed labels from Chrome on macOS. We did not test other devices.
+- We printed labels from Chrome on macOS and from Vivaldi on Android. We did not test
+  Windows or Linux.
 
 `--listen` sets the address on which the server listens. The default is `localhost`.
 
