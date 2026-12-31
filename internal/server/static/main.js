@@ -5,6 +5,7 @@ import { drawEditor } from './canvas.js';
 import { rasterize } from './raster.js';
 import { attachCanvas } from './interactions.js';
 import * as api from './api.js';
+import { createBackend, unsupportedReason } from './webble.js';
 
 const canvas = document.getElementById('editor');
 const $ = (id) => document.getElementById(id);
@@ -170,6 +171,36 @@ $('variantPrev').onclick = () => { app.previewRow -= 1; app.render(); };
 $('variantNext').onclick = () => { app.previewRow += 1; app.render(); };
 
 // --- Printer controls --------------------------------------------------------
+// browserBle is set in browser mode. Then this device connects to the printer.
+// In host mode it is null and the server connects.
+let browserBle = null;
+
+async function loadMode() {
+  try {
+    const { bluetooth } = await api.getConfig();
+    if (bluetooth === 'browser') {
+      $('scanRow').hidden = true;
+      const reason = unsupportedReason();
+      if (reason) {
+        $('bleNote').textContent = reason;
+        $('bleNote').hidden = false;
+        return; // Connect stays disabled
+      }
+      browserBle = createBackend({ onDisconnect: () => setConnected(false) });
+    }
+    $('connect').disabled = false;
+  } catch (err) { toast(`cannot load the settings: ${err.message}`); }
+}
+
+async function connectBrowser() {
+  $('connect').disabled = true;
+  $('statusText').textContent = 'connecting…';
+  try {
+    const name = await browserBle.connect();
+    setConnected(name !== null, name);
+  } catch (err) { toast(err.message); setConnected(false); }
+}
+
 $('scan').onclick = async () => {
   $('scan').disabled = true;
   $('scan').textContent = 'Scanning…';
@@ -199,6 +230,7 @@ function setConnected(on, name) {
 }
 
 $('connect').onclick = async () => {
+  if (browserBle) { await connectBrowser(); return; }
   const sel = $('devices');
   const addr = sel.value;
   const name = sel.selectedOptions[0]?.dataset.name || '';
@@ -211,7 +243,7 @@ $('connect').onclick = async () => {
 };
 
 $('disconnect').onclick = async () => {
-  try { await api.disconnect(); } catch (err) { toast(err.message); }
+  try { await (browserBle || api).disconnect(); } catch (err) { toast(err.message); }
   setConnected(false);
 };
 
@@ -232,19 +264,20 @@ $('print').onclick = async () => {
     for (; i < labels.length; i++) {
       $('statusText').textContent = `printing ${i + 1}/${labels.length}…`;
       const r = rasterize(labels[i]);
-      await api.print({ width: r.width, height: r.height, pixels: r.pixelsBase64, ...params });
+      await (browserBle || api).print({ width: r.width, height: r.height, pixels: r.pixelsBase64, ...params });
       // Let the printer re-home/settle before the next label in a batch.
       if (settleMs && i < labels.length - 1) await sleep(settleMs);
     }
     toast(`printed ${labels.length} label${labels.length > 1 ? 's' : ''} ✓`);
-    $('statusText').textContent = 'connected (done)';
+    if (app.connected) $('statusText').textContent = 'connected (done)';
   } catch (err) {
     toast(`print failed at ${i + 1}/${labels.length}: ${err.message}`);
-    $('statusText').textContent = 'connected';
+    if (app.connected) $('statusText').textContent = 'connected';
   }
   $('print').disabled = !app.connected;
 };
 
 attachCanvas(canvas, app);
+loadMode();
 app.render();
 renderProps();

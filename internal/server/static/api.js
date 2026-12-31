@@ -14,6 +14,7 @@ async function req(method, path, body) {
   return data;
 }
 
+export const getConfig = () => req('GET', '/api/config');
 export const getDevices = () => req('GET', '/api/devices');
 export const connect = (addr, name) => req('POST', '/api/connect', { addr, name });
 export const disconnect = () => req('POST', '/api/disconnect');
