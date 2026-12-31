@@ -66,7 +66,8 @@ export function createBackend({ bluetooth = navigator.bluetooth, sleep = realSle
         // Do not await before this call. The browser needs the user click.
         picked = await bluetooth.requestDevice({ filters: [{ namePrefix: NAME_PREFIX }], optionalServices: [SERVICE] });
       } catch (err) {
-        if (err.name === 'NotFoundError') return null;
+        // A missing adapter gives the same error name, so read the message too.
+        if (err.name === 'NotFoundError' && /cancel/i.test(err.message)) return null;
         throw err;
       }
       try {
@@ -95,7 +96,10 @@ export function createBackend({ bluetooth = navigator.bluetooth, sleep = realSle
 
     async print(payload) {
       if (!link) throw new Error('not connected');
-      await printJob(link, payload, sleep);
+      const used = link;
+      await printJob(used, payload, sleep);
+      // The last wait has no writes, so a lost connection gives no error there.
+      if (link !== used) throw new Error('the printer disconnected');
     },
   };
 }

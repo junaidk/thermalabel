@@ -111,6 +111,12 @@ check('disconnect releases the device', user.bluetooth.disconnects === 1);
 
 const cancelled = setup({ pickError: new DOMException('cancelled', 'NotFoundError') });
 check('closed picker gives null', await cancelled.backend.connect() === null);
+const noAdapter = setup({ pickError: new DOMException('Bluetooth adapter not available.', 'NotFoundError') });
+check('missing adapter rejects', await errorOf(noAdapter.backend.connect()) === 'Bluetooth adapter not available.');
+const late = fakeBluetooth(); // the link stops in the last wait, after all rows
+const lateBackend = createBackend({ bluetooth: late, sleep: async (ms) => { if (ms === 500) late.device.gatt.disconnect(); } });
+await lateBackend.connect();
+check('link lost after the rows rejects', await errorOf(lateBackend.print(gap.payload)) === 'the printer disconnected');
 const denied = setup({ pickError: new DOMException('denied', 'SecurityError') });
 check('other picker error rejects', await errorOf(denied.backend.connect()) === 'denied');
 const wrong = setup({ serviceError: new Error('no service') });

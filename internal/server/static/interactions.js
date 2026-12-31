@@ -9,6 +9,7 @@ const TOUCH_SLOP = 22; // handle reach for a finger, screen px
 
 export function attachCanvas(canvas, app) {
   let mode = null; // 'move' | 'resize'
+  let tapped = null; // the element under a finger that is not yet selected
   let startX = 0, startY = 0, orig = null;
 
   const toDots = (ev) => {
@@ -16,10 +17,10 @@ export function attachCanvas(canvas, app) {
     return { x: (ev.clientX - r.left) / app.scale, y: (ev.clientY - r.top) / app.scale };
   };
 
+  const inside = (e, p) => p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h;
   const topHit = (p) => {
     for (let i = app.doc.elements.length - 1; i >= 0; i--) {
-      const e = app.doc.elements[i];
-      if (p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h) return e;
+      if (inside(app.doc.elements[i], p)) return app.doc.elements[i];
     }
     return null;
   };
@@ -37,6 +38,11 @@ export function attachCanvas(canvas, app) {
     const sel = app.doc.elements.find((e) => e.id === app.selectedId);
     if (sel && onHandle(sel, p, ev.pointerType === 'touch')) {
       mode = 'resize';
+    } else if (ev.pointerType === 'touch') {
+      // A finger drags only the selected element. On other elements, a swipe
+      // scrolls and a tap selects.
+      if (sel && inside(sel, p)) mode = 'move';
+      else tapped = { id: topHit(p)?.id ?? null };
     } else {
       const hit = topHit(p);
       app.select(hit ? hit.id : null);
@@ -73,6 +79,10 @@ export function attachCanvas(canvas, app) {
   canvas.addEventListener('touchstart', (ev) => { if (mode) ev.preventDefault(); }, { passive: false });
 
   const end = (ev) => {
+    if (tapped && ev.isPrimary) {
+      if (ev.type === 'pointerup') { app.select(tapped.id); app.render(); }
+      tapped = null; // a scroll sends pointercancel
+    }
     if (mode && ev.isPrimary) {
       mode = null;
       orig = null;

@@ -12,6 +12,7 @@ const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const MIN_SCALE = 1, MAX_SCALE = 4; // a label that is too long scrolls
+const PHONE = matchMedia('(max-width: 800px) and (min-height: 501px)');
 
 const app = {
   doc: state.newDoc(),
@@ -19,10 +20,14 @@ const app = {
   selectedId: null,
   showBitmap: false,
   connected: false,
+  printing: false,
+  session: 0, // changes each time the connection changes
   previewRow: 0,
   select(id) { app.selectedId = id; renderProps(); renderLayers(); },
   render() {
-    app.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, $('canvasBox').clientWidth / app.doc.lengthDots));
+    // On a phone the label stays on screen, so it must not become too high.
+    const max = PHONE.matches ? Math.min(MAX_SCALE, innerHeight * 0.3 / app.doc.widthDots) : MAX_SCALE;
+    app.scale = Math.min(max, Math.max(MIN_SCALE, $('canvasBox').clientWidth / app.doc.lengthDots));
     // A whole number of canvas px per dot keeps the dots sharp.
     const px = Math.ceil(app.scale * (window.devicePixelRatio || 1));
     drawEditor(canvas, state.resolveDoc(app.doc, app.previewRow), px, app.selectedId, app.showBitmap, px / app.scale);
@@ -229,12 +234,13 @@ $('scan').onclick = async () => {
 
 function setConnected(on, name) {
   app.connected = on;
+  app.session += 1;
   $('statusText').textContent = on ? `connected: ${name}` : 'disconnected';
   $('status').querySelector('.dot').classList.toggle('on', on);
   $('connect').disabled = on;
   $('connect').hidden = on;
   $('disconnect').hidden = !on;
-  $('print').disabled = !on;
+  $('print').disabled = !on || app.printing;
 }
 
 $('connect').onclick = async () => {
@@ -266,10 +272,14 @@ $('print').onclick = async () => {
     gapMM: +$('gapMM').value, headerWaitMs: Math.round(+$('headerWaitMs').value), printWaitMs: Math.round(+$('printWaitMs').value),
   };
   const settleMs = Math.max(0, Math.round(+$('settleMs').value) || 0);
+  const session = app.session;
+  app.printing = true;
   $('print').disabled = true;
   let i = 0;
   try {
     for (; i < labels.length; i++) {
+      // Do not continue an old batch on a new connection.
+      if (app.session !== session) throw new Error('the printer disconnected');
       $('statusText').textContent = `printing ${i + 1}/${labels.length}…`;
       const r = rasterize(labels[i]);
       await (browserBle || api).print({ width: r.width, height: r.height, pixels: r.pixelsBase64, ...params });
@@ -282,10 +292,17 @@ $('print').onclick = async () => {
     toast(`print failed at ${i + 1}/${labels.length}: ${err.message}`);
     if (app.connected) $('statusText').textContent = 'connected';
   }
+  app.printing = false;
   $('print').disabled = !app.connected;
 };
 
 attachCanvas(canvas, app);
+// A tap next to the label clears the selection. Then a swipe can scroll it.
+$('stage').addEventListener('click', (ev) => {
+  if (ev.target === canvas || ev.target.closest('button, label')) return;
+  app.select(null);
+  app.render();
+});
 new ResizeObserver(() => app.render()).observe($('canvasBox'));
 loadMode();
 app.render();
